@@ -1,4 +1,4 @@
-import {createContourGesture} from './contour-gesture.mjs?v=20261130-gentle-1';
+import {createContourGesture} from './contour-gesture.mjs?v=20261130-slow-follow-2';
 import {installWorkingPreview} from '../../working-preview.mjs';
 import * as THREE from './vendor/three.module.js';
 import {createRopeMotionProbe} from '../../rope-motion.mjs';
@@ -685,7 +685,7 @@ function markGestureStatus(now){
  const label=state.phase+Experience.language;
  if(label===lastGestureLabel)return;lastGestureLabel=label;
  const tip=document.querySelector('#tip');
- if(tip)tip.textContent=state.phase==='withdrawing'?Experience.t('当前轮廓已保留 · 收回手满2秒自动保存','Shape held · saving after 2 seconds without a hand'):state.phase==='saved'?Experience.t('轮廓已保存','Silhouette saved'):Experience.t('小幅移动微调轮廓 · 收回手2秒保存 · 拖动换角度','Move a little to refine · withdraw for 2 seconds to save · drag to inspect');
+ if(tip)tip.textContent=state.phase==='withdrawing'?Experience.t('当前轮廓已保留 · 收回手满2秒自动保存','Shape held · saving after 2 seconds without a hand'):state.phase==='saved'?Experience.t('轮廓已保存','Silhouette saved'):Experience.t('手势缓慢牵动轮廓 · 收回手2秒保存 · 拖动换角度','Guide the shape slowly · withdraw for 2 seconds to save · drag to inspect');
 }
 async function startHandTracking(){
  if(!Experience.active||!navigator.mediaDevices?.getUserMedia)return;
