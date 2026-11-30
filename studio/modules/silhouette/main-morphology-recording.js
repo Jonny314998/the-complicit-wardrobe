@@ -49,7 +49,7 @@ let tensionSystem=null;
 let gestureTarget=0;
 const gestureControl={amount:0,regionY:.5,side:0,angle:0,active:false,frozen:false};
 const gestureSmoothed={amount:0,regionY:.5,side:0,angle:0};
-let frozenControl=null,geometryHeld=false,linkedContext={};
+let frozenControl=null,geometryHeld=false,linkedContext={},lastSavedRecordId=null;
 const debugGestureState=new URLSearchParams(location.search).get('state');
 if(debugGestureState==='tight')gestureTarget=0;
 if(debugGestureState==='open')gestureTarget=1;
@@ -672,7 +672,7 @@ function saveStructure(confirmation){
   for(const [key,limit,value] of [['mannequin-extension-structures-v1',30,snapshot],['mannequin-preferred-contours-v1',60,{recordId:snapshot.recordId,recordedAt:snapshot.recordedAt,confirmation:snapshot.confirmation,control:snapshot.control,morphology:snapshot.morphology}]]){
    let records=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(records))records=[];records.push(value);localStorage.setItem(key,JSON.stringify(records.slice(-limit)));
   }
-  contourGesture.markSaved();holdVisibleShape();
+  lastSavedRecordId=snapshot.recordId;contourGesture.markSaved();holdVisibleShape();
   dispatchEvent(new CustomEvent('mannequin-structure-captured',{detail:snapshot}));
   dispatchEvent(new CustomEvent('mannequin-preferred-contour-analyzed',{detail:snapshot}));return true;
  }catch{parent.postMessage({type:'atelier:record-error',message:'记录未保存，请检查浏览器存储空间'},location.origin);return false;}
@@ -791,4 +791,4 @@ render();
 addEventListener('atelier:capture-contour',()=>saveStructure({source:'personal-preference-button',stableHoldMs:0}));
 
 installWorkingPreview({kind:'silhouette'});
-addEventListener('atelier:context',event=>{linkedContext=event.detail;const previous=linkedContext.selections?.silhouette?.control;if(previous&&Number.isFinite(previous.amount)){for(const key of ['amount','regionY','side','angle'])if(Number.isFinite(previous[key]))gestureControl[key]=gestureSmoothed[key]=previous[key];gestureControl.frozen=false;frozenControl=null;geometryHeld=false;contourGesture.restore(gestureSmoothed);document.body.dataset.restoredChoice='silhouette'}});
+addEventListener('atelier:context',event=>{linkedContext=event.detail;const selected=linkedContext.selections?.silhouette;if(selected?.recordId===lastSavedRecordId)return;const previous=selected?.control;if(previous&&Number.isFinite(previous.amount)){for(const key of ['amount','regionY','side','angle'])if(Number.isFinite(previous[key]))gestureControl[key]=gestureSmoothed[key]=previous[key];gestureControl.frozen=false;frozenControl=null;geometryHeld=false;contourGesture.restore(gestureSmoothed);document.body.dataset.restoredChoice='silhouette'}});
