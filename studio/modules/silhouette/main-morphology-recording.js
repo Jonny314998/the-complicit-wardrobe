@@ -1,10 +1,10 @@
-import {createContourGesture} from './contour-gesture.mjs?v=20261130-slow-follow-2';
+import {createContourGesture} from './contour-gesture.mjs?v=20261130-direct-3';
 import {installWorkingPreview} from '../../working-preview.mjs';
 import * as THREE from './vendor/three.module.js';
 import {createRopeMotionProbe} from '../../rope-motion.mjs';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {prepareHandTracking} from '/the-complicit-wardrobe/shared/hand-tracking.mjs';
-const preparedTracker=prepareHandTracking(.34);
+import {prepareContourTracking} from './hand-tracker.mjs?v=20261130-direct';
+const preparedTracker=prepareContourTracking();
 
 const FRAME_W=1672, FRAME_H=941;
 const TARGET_HEIGHT=8.24;      // 原图人台约 824 px 高
@@ -394,7 +394,7 @@ function createContinuousThreadSystem(target,box){
       .add(new THREE.Vector3(sideBias,vertical,depth));
   });
 
-  const pointCount=tight.length;
+  const pointCount=tight.length;let lastAmount=-1,lastRegion=-1,lastSide=-2,lastAngle=-10;
   const positions=new Float32Array(pointCount*3);
   const colors=new Float32Array(pointCount*3);
   const amounts=new Float32Array(pointCount).fill(0);
@@ -504,11 +504,10 @@ function createContinuousThreadSystem(target,box){
       const perpendicularX=-angleY,perpendicularY=angleX;
       const maxExtension=size.x*.72;
       const bandHalfWidth=size.x*.22;
+      const changed=Math.abs(targetAmount-lastAmount)+Math.abs(focusY-lastRegion)+Math.abs(focusSide-lastSide)+Math.abs(angle-lastAngle)>1e-6;
+      if(!changed)return;lastAmount=targetAmount;lastRegion=focusY;lastSide=focusSide;lastAngle=angle;
+      const amount=THREE.MathUtils.smoothstep(targetAmount,0,1);
       for(let index=0;index<pointCount;index++){
-        velocities[index]+=(targetAmount-amounts[index])*stiffness[index];
-        velocities[index]*=damping[index];
-        amounts[index]=THREE.MathUtils.clamp(amounts[index]+velocities[index],-.025,1.025);
-        const amount=THREE.MathUtils.smoothstep(amounts[index],0,1);
         const heightDelta=(localHeights[index]-focusY)/.205;
         const regionWeight=Math.exp(-heightDelta*heightDelta);
         const sideDelta=(pointSides[index]-focusSide)/.74;
@@ -685,7 +684,7 @@ function markGestureStatus(now){
  const label=state.phase+Experience.language;
  if(label===lastGestureLabel)return;lastGestureLabel=label;
  const tip=document.querySelector('#tip');
- if(tip)tip.textContent=state.phase==='withdrawing'?Experience.t('当前轮廓已保留 · 收回手满2秒自动保存','Shape held · saving after 2 seconds without a hand'):state.phase==='saved'?Experience.t('轮廓已保存','Silhouette saved'):Experience.t('手势缓慢牵动轮廓 · 收回手2秒保存 · 拖动换角度','Guide the shape slowly · withdraw for 2 seconds to save · drag to inspect');
+ if(tip)tip.textContent=state.phase==='withdrawing'?Experience.t('当前轮廓已保留 · 收回手满2秒自动保存','Shape held · saving after 2 seconds without a hand'):state.phase==='saved'?Experience.t('轮廓已保存','Silhouette saved'):Experience.t('轮廓跟随手势变化 · 收回手2秒保存 · 拖动换角度','Guide the shape with your hand · withdraw for 2 seconds to save · drag to inspect');
 }
 async function startHandTracking(){
  if(!Experience.active||!navigator.mediaDevices?.getUserMedia)return;
@@ -695,11 +694,14 @@ async function startHandTracking(){
   video.srcObject=await window.ExperienceCamera.acquire();await video.play();
   let lastVideoTime=-1;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
-  const detect=()=>{
+  const detect=async()=>{
    if(!Experience.active||document.hidden){requestAnimationFrame(detect);return;}
    const now=performance.now();
    if(video.readyState>=2&&video.currentTime!==lastVideoTime){
-    lastVideoTime=video.currentTime;const landmarks=landmarker.detectForVideo(video,now).landmarks?.[0];
+    lastVideoTime=video.currentTime;let detected;
+    try{detected=await landmarker.detectForVideo(video,now);}catch(error){document.body.dataset.contourTrackingError=error.message;requestAnimationFrame(detect);return;}
+    if(!Experience.active||document.hidden){requestAnimationFrame(detect);return;}
+    const landmarks=detected.landmarks?.[0];
     let input=null;
     if(landmarks){
      const palm=Math.max(distance(landmarks[0],landmarks[9]),.035),thumb=landmarks[4],finger=landmarks[8];
@@ -770,6 +772,7 @@ function endDrag(){dragging=false;viewport.classList.remove('dragging')}
 viewport.addEventListener('pointerup',endDrag);viewport.addEventListener('pointercancel',endDrag);
 resetButton.addEventListener('click',()=>{targetRotation=0});
 
+let lastRenderAt=0;
 function render(){
   if(!Experience.active){requestAnimationFrame(render);return;}
   const now=performance.now();
@@ -777,7 +780,8 @@ function render(){
   pivot.rotation.y=currentRotation;
   if(!geometryHeld){
   const source=frozenControl||gestureControl;
-  const follow=source.frozen?.07:.14;
+  const dt=lastRenderAt?Math.min(.1,(now-lastRenderAt)/1000):1/60;
+  const follow=1-Math.exp(-dt/.045);
   gestureSmoothed.amount+=(source.amount-gestureSmoothed.amount)*follow;
   gestureSmoothed.regionY+=(source.regionY-gestureSmoothed.regionY)*follow;
   gestureSmoothed.side+=(source.side-gestureSmoothed.side)*follow;
@@ -785,7 +789,7 @@ function render(){
   gestureSmoothed.angle+=angleDelta*follow;
   tensionSystem?.update(now,gestureSmoothed);
   }
-  renderer.render(scene,camera);requestAnimationFrame(render);
+  lastRenderAt=now;renderer.render(scene,camera);requestAnimationFrame(render);
 }
 render();
 addEventListener('atelier:capture-contour',()=>saveStructure({source:'personal-preference-button',stableHoldMs:0}));
