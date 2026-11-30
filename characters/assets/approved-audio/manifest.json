@@ -1,0 +1,43 @@
+{
+  "music": {
+    "title": "The Conversation",
+    "artist": "Dictaphone",
+    "start": 20,
+    "end": 93.62,
+    "overlap": 1.2,
+    "method": "Early passage with exit chosen by local envelope similarity; musical taste remains subject to local audition.",
+    "source": "https://dictaphonemusic.bandcamp.com/track/the-conversation",
+    "rights": "All rights reserved. Local preview; public deployment permission not established."
+  },
+  "effects": {
+    "leather": {
+      "source": "https://freesound.org/people/KVV_Audio/sounds/797919/",
+      "author": "KVV Audio"
+    },
+    "confirm": {
+      "source": "https://uppbeat.io/sfx/button-click-soft-mechanical/162991/43257",
+      "author": "Bosnow",
+      "sourceType": "Public streaming preview"
+    },
+    "swing": {
+      "source": "https://freesound.org/people/tim.kahn/sounds/74793/",
+      "author": "tim.kahn",
+      "license": "CC BY 4.0"
+    },
+    "gears": {
+      "source": "https://freesound.org/people/Ted_Erski/sounds/535021/",
+      "author": "Ted_Erski",
+      "license": "CC0",
+      "engageAndSettle": "Short excerpts derived from the same approved D recording."
+    }
+  },
+  "files": [
+    "music",
+    "leather",
+    "swing",
+    "gears",
+    "engage",
+    "settle",
+    "confirm"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "demo-628ef6bf-be3b-4856-880e-0e49a3ef290f",
+  "createdAt": "2026-11-28T18:18:05.833Z",
+  "synthetic": true,
+  "source": "random-studio-demonstration",
+  "seed": "56834665dcc3ae23f81439ad",
+  "base": {
+    "asset": "toile-3",
+    "family": "O"
+  },
+  "colour": {
+    "hue": 98.82352941176471,
+    "saturation": 0.44823529411764707,
+    "lightness": 0.41149019607843135,
+    "temperature": 0.253921568627451,
+    "hex": "#a1cb83"
+  },
+  "silhouette": {
+    "family": "O",
+    "shoulder": 0.6729411764705883,
+    "waist": 0.35490196078431374,
+    "hem": 0.7390196078431372
+  },
+  "layering": {
+    "pieces": [
+      5,
+      1
+    ],
+    "order": [
+      "base",
+      "piece-5",
+      "piece-1"
+    ],
+    "removed": [
+      2,
+      3,
+      4
+    ]
+  },
+  "materials": {
+    "kind": "supplied-cotton-toile",
+    "source": "supplied-transparent-PNG"
+  },
+  "presentation": {
+    "assetType": "Supplied PNG fronts on procedural inner toile and outer wrap side/back shells; not cloth physics simulation",
+    "hanger": "original-hanger-v2.glb",
+    "wardrobeSlot": "LEFT bay3 front section; existing lamp moved beneath cardigan to clear new garment",
+    "construction": {
+      "drape": "left shoulder supported; lower edge tucked under waist wrap",
+      "waistWrap": "circumferential side/back shell; supported at waist; free hem gap increases to 5.5cm",
+      "hanging": "inherits neighbouring cardigan world orientation; original hanger inverse basis correction",
+      "insertion": "lower outside, align and translate below rail, lift, settle hook"
+    }
+  }
+}

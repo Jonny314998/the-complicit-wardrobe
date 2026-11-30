@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>Playback verification</title>
+<style>body{background:#181510;color:#eee;font:16px monospace}iframe{width:960px;height:540px;border:0}pre{white-space:pre-wrap}</style>
+<iframe src="/"></iframe><pre id="results">Loading scarf player…</pre>
+<script type="module">
+const frame=document.querySelector('iframe'),out=document.querySelector('#results');
+await new Promise(r=>frame.addEventListener('load',r));
+const d=frame.contentDocument;
+const names=['scarf'];
+while(names.some(n=>!d.querySelector('#facing-'+n)))await new Promise(r=>setTimeout(r,100));
+const results=[];
+for(const name of names){
+ const c=d.querySelector('#facing-'+name),duration=['two','heibai'].includes(name)?1000:1600;
+ const points={scarf:[1325,650],two:[1530,510],heibai:[270,780],stone:[590,580],blue:[1630,760],outfit:[930,750]}; let active=false;
+ const toggle=()=>{active=!active;const [x,y]=active?points[name]:[1000,120];const r=d.querySelector('#stage').getBoundingClientRect();d.dispatchEvent(new frame.contentWindow.MouseEvent('mousemove',{clientX:r.left+x/2048*r.width,clientY:r.top+y/1152*r.height,bubbles:true}));};
+ const samples=[],start=performance.now();toggle();
+ await new Promise(resolve=>{function sample(){samples.push({t:performance.now()-start,p:Number(c.dataset.subframe)});if(performance.now()-start<duration+180)requestAnimationFrame(sample);else resolve();}requestAnimationFrame(sample);});
+ const endpoint=Number(c.dataset.frame);toggle();
+ await new Promise(r=>setTimeout(r,duration+200));
+ const unique=new Set(samples.map(s=>s.p)).size;
+ results.push({name,endpoint,reset:Number(c.dataset.frame),distinctPaints:unique,fractional:samples.some(s=>s.p%1!==0),surface:[c.width,c.height]});
+ out.textContent=JSON.stringify(results,null,2);
+}
+out.dataset.complete='true';
+</script>

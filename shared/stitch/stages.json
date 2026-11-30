@@ -1,0 +1,13 @@
+[
+ {"id":"01-entry","title":"待机 → 沉浸衣橱","zh":["走进这里，看看什么先吸引了你。","眼前的排列，也留下了他人的选择。"],"en":["Step inside. Notice what draws you first.","The choices of others have helped arrange this space."]},
+ {"id":"02-figures","title":"沉浸衣橱 → 人偶初次选择","zh":["在这些身影中，靠近吸引你的那一个。","你看见了它，它的位置也影响着你。"],"en":["Move towards the figure that draws you.","You notice it; where it stands also shapes your attention."]},
+ {"id":"03-carousel","title":"静态人偶 → 机械转盘","zh":["同样的身影，进入另一种排列。","再看一次，你还会靠近同一个吗？"],"en":["The same figures enter a different arrangement.","Look again. Will you be drawn to the same one?"]},
+ {"id":"04-studio","title":"人偶选择 → 工作室","zh":["把刚才的偏好，带到制作台上。","它将成为一件衣服，也将改变这里。"],"en":["Bring what drew you to the worktable.","It will become a garment—and help reshape this place."]},
+ {"id":"05-layering","title":"工作室 → 层叠","zh":["哪一层在外，哪一层被遮住？","每一次覆盖，都改变彼此显露的部分。"],"en":["Which layer comes forward? Which lies beneath?","Every overlap changes what each reveals."]},
+ {"id":"06-colour","title":"工作室 → 色彩","zh":["让一种颜色靠近你。","它的明暗，也在相邻的颜色之间形成。"],"en":["Draw a colour closer.","Its light and shade take shape beside other colours."]},
+ {"id":"07-silhouette","title":"工作室 → 轮廓","zh":["牵动一处，整体随之改变。","轮廓，在彼此的拉力中成形。"],"en":["Pull at one point. The whole form responds.","A silhouette takes shape through connected tensions."]},
+ {"id":"08-material","title":"工作室 → 材料","zh":["选一块布，让它承接你的形状。","你改变布料，布料也改变衣服的模样。"],"en":["Choose a fabric to carry your form.","You shape the fabric; the fabric shapes the garment."]},
+ {"id":"09-generate","title":"四项选择完成 → 生成衣服","zh":["让这些选择，缝合成一件衣服。","它来自你的偏好，也带着这里的痕迹。"],"en":["Stitch these choices into a garment.","It carries your preferences—and traces of this place."]},
+ {"id":"10-shared","title":"生成完成 → 挂入共享衣橱","zh":["你的衣服将加入这里。","有些衣服因此更显眼，另一些退入阴影。"],"en":["Your garment joins this wardrobe.","Some garments draw more attention; others recede into shadow."]},
+ {"id":"11-next","title":"挂衣完成 → 本轮结束／返回待机","zh":["你留下的，成为下一位观众的起点。","下一次选择，也会继续改变这里。"],"en":["What you leave becomes a starting point for someone else.","Their choices will reshape this place in turn."]}
+]

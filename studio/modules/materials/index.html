@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>布料册 · Fabric Library</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="/the-complicit-wardrobe/shared/foley.js"></script><script src="/the-complicit-wardrobe/shared/camera.js"></script><script src="/the-complicit-wardrobe/shared/runtime.js" data-role="studio:materials"></script>
+<script src="/the-complicit-wardrobe/shared/play-instructions.js" data-role="studio:materials"></script><script src="/the-complicit-wardrobe/studio/module-context.js"></script></head>
+<body>
+  <main id="fabric-stage" aria-label="布料 NFC 选择场景">
+    <div id="scene-frame">
+      <img id="book-image" src="assets/fabric-book-1.png" alt="打开的布料册第一页" draggable="false">
+      <div class="vignette" aria-hidden="true"></div>
+    </div>
+
+    <header class="title-card" translate="no">
+      <span>材料记忆</span>
+      <small>MATERIAL MEMORY</small>
+    </header>
+
+    <section class="status-card" aria-live="polite" translate="no">
+      <i class="nfc-symbol" aria-hidden="true"><b></b><b></b><b></b></i>
+      <div>
+        <p id="status-zh">请将布料靠近感应区</p>
+        <small id="status-en">PLACE A FABRIC NEAR THE NFC READER</small>
+      </div>
+    </section>
+
+    <nav class="page-indicator" aria-label="布料册页面">
+      <button type="button" data-page="1" class="active" aria-label="第一页 Page 1">01</button>
+      <button type="button" data-page="2" aria-label="第二页 Page 2">02</button>
+      <button type="button" data-page="3" aria-label="第三页 Page 3">03</button>
+    </nav>
+
+    <aside class="record-count" id="record-state" aria-live="polite" translate="no">
+      <span id="record-state-zh">未记录</span>
+      <small id="record-state-en">NOT RECORDED</small>
+    </aside>
+  </main>
+  <script src="main.js"></script>
+</body>
+</html>

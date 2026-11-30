@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><script type="importmap">{"imports":{"three":"/the-complicit-wardrobe/explore/vendor/three.module.js"}}</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>层叠选择 / Pattern Layering</title>
+  <link rel="preload" as="image" href="./assets/intro-clean-background.png">
+  <link rel="stylesheet" href="./style.css">
+<script src="/the-complicit-wardrobe/shared/foley.js"></script><script src="/the-complicit-wardrobe/shared/camera.js"></script><script src="/the-complicit-wardrobe/shared/runtime.js" data-role="studio:layering"></script><script src="/the-complicit-wardrobe/shared/play-instructions.js" data-role="studio:layering"></script><script src="/the-complicit-wardrobe/studio/module-context.js"></script></head>
+<body class="intro-active">
+  <main id="viewport" aria-label="半透明纸样层叠选择">
+    <div id="frame">
+      <img id="background" src="./assets/intro-clean-background.png" alt="旧式裁缝工作室的空白透光裁剪台">
+      <div id="introScene" aria-label="裁剪台上叠放着五张半透明纸样">
+        <img class="introPattern introClose" src="./assets/pattern-close.png" alt="贴身层纸样">
+        <img class="introPattern introStructure" src="./assets/pattern-structure.png" alt="结构层纸样">
+        <img class="introPattern introVolume" src="./assets/pattern-volume.png" alt="体积层纸样">
+        <img class="introPattern introDrape" src="./assets/pattern-drape.png" alt="垂坠层纸样">
+        <img class="introPattern introCover" src="./assets/pattern-cover.png" alt="覆盖层纸样">
+      </div>
+      <section id="paperPlane" aria-label="五张服装纸样">
+        <svg id="registrationGuide" viewBox="0 0 520 420" aria-hidden="true">
+          <path d="M260 34 L260 388 M178 92 Q260 56 342 92 M198 188 Q260 211 322 188 M184 286 Q260 318 336 286" />
+          <path class="body" d="M218 70 Q199 86 185 118 Q208 150 204 184 Q200 223 176 302 Q214 335 260 340 Q306 335 344 302 Q320 223 316 184 Q312 150 335 118 Q321 86 302 70 Q282 82 260 82 Q238 82 218 70Z" />
+          <circle cx="260" cy="82" r="4"/><circle cx="204" cy="184" r="4"/><circle cx="316" cy="184" r="4"/>
+        </svg>
+        <div id="layers"></div>
+      </section>
+      <div id="handCursor" aria-hidden="true"><i></i><b></b></div>
+      <div id="vignette" aria-hidden="true"></div>
+    </div>
+    <button id="gestureButton" type="button" aria-pressed="false" title="启用摄像头手势 / Enable camera gestures">
+      <span aria-hidden="true">◇</span><em>启动手势<br><small>START GESTURE</small></em>
+    </button>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+  <script type="module" src="./intro.js"></script>
+  <script type="module" src="./data-analysis.js"></script>
+  <script type="module" src="./main.js"></script>
+<script src="../../bridge.js"></script><script type="module" src="../../audio-motion-bridge.mjs"></script></body>
+</html>
+
+

@@ -1,0 +1,3 @@
+#facing-stone{position:absolute;inset:0;width:100%;height:100%;outline:none}#facing-stone:focus-visible{outline:1px solid #b29a72;outline-offset:-5px}
+
+#swing-assembly{position:absolute;inset:0;transform-origin:591.5px 340px;will-change:transform;pointer-events:none}#swing-assembly canvas{pointer-events:auto}

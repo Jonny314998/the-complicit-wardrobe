@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>公共衣橱数据 / Public Wardrobe Data</title>
+  <link rel="stylesheet" href="./analysis.css">
+<script src="/the-complicit-wardrobe/shared/runtime.js" data-role="auxiliary"></script></head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">LAYERING MODULE · LOCAL DATA</p>
+      <h1>公共衣橱数据准备<br><span>Public Wardrobe Data</span></h1>
+      <p>只统计纸样选择与层级，不保存摄像头画面、手部关键点或个人信息。<br><span>Only pattern choices and layer order are stored. No camera frames, hand landmarks, or personal data.</span></p>
+    </header>
+    <section class="summary" aria-label="数据概览 / Data overview">
+      <article><strong id="sessions">0</strong><span>完成次数<br><small>COMPLETED SESSIONS</small></span></article>
+      <article><strong id="commonFront">—</strong><span>最常置于前层<br><small>MOST COMMON FRONT LAYER</small></span></article>
+      <article><strong id="commonSet">—</strong><span>最常见保留组合<br><small>MOST COMMON KEPT SET</small></span></article>
+    </section>
+    <section>
+      <h2>五层选择统计 <span>Layer Selection</span></h2>
+      <div id="layerRows" class="rows"></div>
+    </section>
+    <section>
+      <h2>常见组合 <span>Common Combinations</span></h2>
+      <div id="combinations" class="combinations"></div>
+    </section>
+    <footer>数据保存在当前浏览器 / Data is stored in this browser</footer>
+  </main>
+  <script type="module" src="./analysis.js"></script>
+</body>
+</html>

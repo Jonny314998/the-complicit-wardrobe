@@ -1,0 +1,5 @@
+.head-cleanplate,.head-render { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none; }
+.head-cleanplate { mask:url('../assets/head-removal-repaired.svg') center / 100% 100% no-repeat; -webkit-mask:url('../assets/head-removal-repaired.svg') center / 100% 100% no-repeat; }
+/* The original stationary lower neck and collar remain in front of the rendered neck. */
+.head-render { mask-image:linear-gradient(to bottom,#000 0 65.1%,transparent 70.3%); -webkit-mask-image:linear-gradient(to bottom,#000 0 65.1%,transparent 70.3%); }
+#head-stage[hidden] {display:none;}

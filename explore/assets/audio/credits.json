@@ -1,0 +1,52 @@
+{
+  "musicCredit": "'Reverie' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
+  "musicLicense": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    {
+      "id": "stone",
+      "page": "https://freesound.org/people/SpliceSound/sounds/170506/",
+      "author": "SpliceSound",
+      "title": "Footsteps, Tile, Male Sneakers, Slow Pace.wav",
+      "license": "CC0 1.0",
+      "url": "https://cdn.freesound.org/previews/170/170506_1480854-hq.mp3",
+      "bytes": 522720
+    },
+    {
+      "id": "carpet",
+      "page": "https://freesound.org/people/taure/sounds/575321/",
+      "author": "taure",
+      "title": "walk carpet.wav",
+      "license": "CC0 1.0",
+      "url": "https://cdn.freesound.org/previews/575/575321_2940947-hq.mp3",
+      "bytes": 1029601
+    },
+    {
+      "id": "seat",
+      "page": "https://freesound.org/people/jpkweli/sounds/154785/",
+      "author": "jpkweli",
+      "title": "Sitting Down On Couch.wav",
+      "license": "CC0 1.0",
+      "url": "https://cdn.freesound.org/previews/154/154785_2592495-hq.mp3",
+      "bytes": 72864
+    },
+    {
+      "id": "cloth",
+      "page": "https://freesound.org/people/o_ciz/sounds/475440/",
+      "author": "o_ciz",
+      "title": "Cloth_1(rustle, fabric, clothes).WAV",
+      "license": "CC0 1.0",
+      "url": "https://cdn.freesound.org/previews/475/475440_7009965-hq.mp3",
+      "bytes": 353856
+    },
+    {
+      "id": "music",
+      "page": "https://www.scottbuckley.com.au/library/reverie/",
+      "url": "https://www.scottbuckley.com.au/library/wp-content/uploads/2020/03/sb_reverie.mp3",
+      "author": "Scott Buckley",
+      "title": "Reverie",
+      "license": "CC BY 4.0",
+      "bytes": 8950768
+    }
+  ],
+  "changes": "Foley excerpts trimmed, equalised, level-balanced and faded; music plays at reduced gain. Sources are locally stored public audio previews."
+}

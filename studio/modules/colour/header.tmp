@@ -1,0 +1,13 @@
+import * as THREE from 'three';
+const stage=document.querySelector('#stage'),renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});renderer.setSize(1672,941);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;stage.insertBefore(renderer.domElement,document.querySelector('#leftHand'));
+const scene=new THREE.Scene(),scale=1360,cx=0,cy=0,W=1672,H=941,px=837,py=432;
+const camera=new THREE.OrthographicCamera(-px/scale,(W-px)/scale,py/scale,-(H-py)/scale,.01,10);camera.position.z=2;
+const rings=['outer','middle','inner'].map(name=>{const g=new THREE.Group();g.name=name;scene.add(g);return g;});const moon=new THREE.Group();scene.add(moon);let ready=false,active=null,lastAngle=0,dragging=false,handX=0,last=performance.now();const ray=new THREE.Raycaster(),texturePixels=new Map();
+// Separate, concentric render surfaces match the supplied photograph. No warped
+// backdrop, overlapping imported rims, or rotating pointer geometry is used.
+const referenceTexture=new THREE.TextureLoader().load('assets/reference.png',()=>{ready=true;document.body.dataset.ready='true';document.body.dataset.moonPlaying='true';commit();});referenceTexture.colorSpace=THREE.SRGBColorSpace;
+function surface(inner,outer,group,repairPointer=false){const geo=inner?new THREE.RingGeometry(inner/scale,outer/scale,384,4):new THREE.CircleGeometry(outer/scale,384);const pos=geo.attributes.position,uv=geo.attributes.uv;for(let k=0;k<pos.count;k++)uv.setXY(k,(px+pos.getX(k)*scale)/W,1-(py-pos.getY(k)*scale)/H);
+let mat=new THREE.MeshBasicMaterial({map:referenceTexture,toneMapped:false,side:THREE.DoubleSide});if(repairPointer){mat=new THREE.ShaderMaterial({uniforms:{photo:{value:referenceTexture}},vertexShader:'varying vec2 texUV;void main(){texUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform sampler2D photo;varying vec2 texUV;void main(){vec2 p=vec2(texUV.x*1672.,(1.-texUV.y)*941.);vec4 col=texture2D(photo,texUV);float dx=p.x-837.;if(abs(dx)<38.&&p.y<225.){vec4 a=texture2D(photo,vec2(799./1672.,texUV.y));vec4 b=texture2D(photo,vec2(875./1672.,texUV.y));col=mix(a,b,smoothstep(-38.,38.,dx));}gl_FragColor=col;
+#include <colorspace_fragment>
+}`,side:THREE.DoubleSide,toneMapped:false});mat.map=referenceTexture;}group.add(new THREE.Mesh(geo,mat));}
+surface(207,260,rings[0],true);surface(153,202,rings[1]);surface(100,148,rings[2]);surface(0,97,moon);

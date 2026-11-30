@@ -1,0 +1,442 @@
+{
+  "01-entry-zh": {
+    "source": "01-entry-zh.png",
+    "artBox": [
+      382.36728837876615,
+      350,
+      1155.2654232424677,
+      380
+    ],
+    "anchor": [
+      1363.059,
+      713.267
+    ],
+    "tangent": [
+      0,
+      1
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 448
+  },
+  "01-entry-en": {
+    "source": "01-entry-en.png",
+    "artBox": [
+      377.33333333333337,
+      350,
+      1165.3333333333333,
+      380
+    ],
+    "anchor": [
+      1419.012,
+      686.004
+    ],
+    "tangent": [
+      0.707652598604454,
+      0.7065605421252759
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 251
+  },
+  "02-figures-zh": {
+    "source": "02-figures-zh.png",
+    "artBox": [
+      367.18887262079056,
+      350,
+      1185.6222547584189,
+      380
+    ],
+    "anchor": [
+      1191.855,
+      703.052
+    ],
+    "tangent": [
+      0.7071067811866085,
+      0.7071067811864865
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 425
+  },
+  "02-figures-en": {
+    "source": "02-figures-en.png",
+    "artBox": [
+      391.5921787709498,
+      350,
+      1136.8156424581005,
+      380
+    ],
+    "anchor": [
+      1485.461,
+      664.519
+    ],
+    "tangent": [
+      0.7065466968707725,
+      0.7076664222223636
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 304
+  },
+  "03-carousel-zh": {
+    "source": "03-carousel-zh-refined.png",
+    "artBox": [
+      377.165932452276,
+      350,
+      1165.668135095448,
+      380
+    ],
+    "anchor": [
+      1402.954,
+      705.529
+    ],
+    "tangent": [
+      -0.7065605421252759,
+      0.7076525986044537
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 458
+  },
+  "03-carousel-en": {
+    "source": "03-carousel-en.png",
+    "artBox": [
+      369.1027496382055,
+      350,
+      1181.794500723589,
+      380
+    ],
+    "anchor": [
+      1363.78,
+      659.893
+    ],
+    "tangent": [
+      -0.7065680333971457,
+      0.7076451188140067
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 271
+  },
+  "04-studio-zh": {
+    "source": "04-studio-zh-refined.png",
+    "artBox": [
+      370.02919708029196,
+      350,
+      1179.941605839416,
+      380
+    ],
+    "anchor": [
+      1277.929,
+      699.394
+    ],
+    "tangent": [
+      0,
+      1
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 431
+  },
+  "04-studio-en": {
+    "source": "04-studio-en.png",
+    "artBox": [
+      373.6909871244635,
+      350,
+      1172.618025751073,
+      380
+    ],
+    "anchor": [
+      1412.761,
+      684.196
+    ],
+    "tangent": [
+      1,
+      0
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22,
+    "guideCount": 308
+  },
+  "05-layering-zh": {
+    "source": "05-layering-zh-refined.png",
+    "artBox": [
+      388.37837837837844,
+      350,
+      1143.2432432432431,
+      380
+    ],
+    "anchor": [
+      1383.635,
+      703.77
+    ],
+    "tangent": [
+      0,
+      1
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 552
+  },
+  "05-layering-en": {
+    "source": "05-layering-en.png",
+    "artBox": [
+      377.94076163610725,
+      350,
+      1164.1184767277855,
+      380
+    ],
+    "anchor": [
+      1414.653,
+      684.361
+    ],
+    "tangent": [
+      -0.7071067811865475,
+      0.7071067811865475
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 257
+  },
+  "06-colour-zh": {
+    "source": "06-colour-zh-refined.png",
+    "artBox": [
+      382.2786647314949,
+      350,
+      1155.4426705370101,
+      380
+    ],
+    "anchor": [
+      1241.158,
+      690.856
+    ],
+    "tangent": [
+      0.7071067811864848,
+      0.7071067811866101
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 403
+  },
+  "06-colour-en": {
+    "source": "06-colour-en.png",
+    "artBox": [
+      385.48251748251744,
+      350,
+      1149.0349650349651,
+      380
+    ],
+    "anchor": [
+      1457.915,
+      661.516
+    ],
+    "tangent": [
+      0.7071067811865475,
+      0.7071067811865475
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 242
+  },
+  "07-silhouette-zh": {
+    "source": "07-silhouette-zh-refined.png",
+    "artBox": [
+      382.8301886792452,
+      350,
+      1154.3396226415095,
+      380
+    ],
+    "anchor": [
+      1309.508,
+      720.03
+    ],
+    "tangent": [
+      0,
+      1
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 365
+  },
+  "07-silhouette-en": {
+    "source": "07-silhouette-en.png",
+    "artBox": [
+      397.610497237569,
+      350,
+      1124.779005524862,
+      380
+    ],
+    "anchor": [
+      1488.646,
+      646.192
+    ],
+    "tangent": [
+      1,
+      0
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22,
+    "guideCount": 273
+  },
+  "08-material-zh": {
+    "source": "08-material-zh-refined.png",
+    "artBox": [
+      366.8918918918919,
+      350,
+      1186.2162162162163,
+      380
+    ],
+    "anchor": [
+      1450.962,
+      716.409
+    ],
+    "tangent": [
+      0.7071067811864865,
+      0.7071067811866085
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000007,
+    "guideCount": 553
+  },
+  "08-material-en": {
+    "source": "08-material-en.png",
+    "artBox": [
+      386.52112676056333,
+      350,
+      1146.9577464788733,
+      380
+    ],
+    "anchor": [
+      1360.798,
+      692.176
+    ],
+    "tangent": [
+      1,
+      0
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 274
+  },
+  "09-generate-zh": {
+    "source": "09-generate-zh-refined.png",
+    "artBox": [
+      379.67095851216027,
+      350,
+      1160.6580829756795,
+      380
+    ],
+    "anchor": [
+      1319.804,
+      685.946
+    ],
+    "tangent": [
+      1,
+      0
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 498
+  },
+  "09-generate-en": {
+    "source": "09-generate-en.png",
+    "artBox": [
+      391.0599721059972,
+      350,
+      1137.8800557880056,
+      380
+    ],
+    "anchor": [
+      1411.359,
+      684.41
+    ],
+    "tangent": [
+      0,
+      1
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000007,
+    "guideCount": 257
+  },
+  "10-shared-zh": {
+    "source": "10-shared-zh-refined.png",
+    "artBox": [
+      387.6117318435754,
+      350,
+      1144.7765363128492,
+      380
+    ],
+    "anchor": [
+      1401.375,
+      711.241
+    ],
+    "tangent": [
+      -1,
+      0
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 398
+  },
+  "10-shared-en": {
+    "source": "10-shared-en.png",
+    "artBox": [
+      382.6818830242511,
+      350,
+      1154.6362339514978,
+      380
+    ],
+    "anchor": [
+      1435.325,
+      677.788
+    ],
+    "tangent": [
+      0,
+      1
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22.000000000000004,
+    "guideCount": 312
+  },
+  "11-next-zh": {
+    "source": "11-next-zh-refined.png",
+    "artBox": [
+      375.74314574314576,
+      350,
+      1168.5137085137085,
+      380
+    ],
+    "anchor": [
+      1276.797,
+      683.026
+    ],
+    "tangent": [
+      -1,
+      0
+    ],
+    "scale": 48,
+    "maximumDisplacement": 22,
+    "guideCount": 408
+  },
+  "11-next-en": {
+    "source": "11-next-en.png",
+    "artBox": [
+      379.3687230989957,
+      350,
+      1161.2625538020086,
+      380
+    ],
+    "anchor": [
+      1134.189,
+      689.347
+    ],
+    "tangent": [
+      0.7071067811865475,
+      0.7071067811865475
+    ],
+    "scale": 48,
+    "maximumDisplacement": 17.939456969501016,
+    "guideCount": 279
+  }
+}

@@ -1,0 +1,4 @@
+.head-cleanplate,.head-render { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none; }
+.head-cleanplate { mask:url('../assets/head-removal-mask.svg') center / 100% 100% no-repeat; -webkit-mask:url('../assets/head-removal-mask.svg') center / 100% 100% no-repeat; }
+.head-render { mask-image:linear-gradient(to bottom,#000 0 69%,transparent 78%); -webkit-mask-image:linear-gradient(to bottom,#000 0 69%,transparent 78%); }
+#head-stage[hidden] {display:none;}

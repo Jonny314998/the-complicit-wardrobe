@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1152" viewBox="0 0 2048 1152">
+<defs><filter id="feather" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter><linearGradient id="neck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="white"/><stop offset=".88" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient></defs>
+<path fill="url(#neck)" filter="url(#feather)" d="M1050 146 C930 140 870 218 862 325 C847 405 849 550 875 621 C890 659 917 680 921 713 L916 835 Q1040 920 1193 865 L1193 714 Q1211 643 1240 579 C1296 590 1305 454 1274 447 L1260 447 C1290 276 1206 151 1050 146Z"/>
+</svg>

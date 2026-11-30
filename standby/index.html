@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#130e0a" /><title>共谋的衣橱</title>
+<link rel="stylesheet" href="./scene/scene.css" />
+<script src="/the-complicit-wardrobe/shared/foley.js"></script><script src="/the-complicit-wardrobe/shared/camera.js"></script><script src="/the-complicit-wardrobe/shared/runtime.js" data-role="standby"></script></head><body>
+<main id="scene" data-state="outsideIdle" aria-label="共谋的衣橱：橱窗">
+<div class="view outside"><img id="outside" src="./assets/standby-outside.png" fetchpriority="high" alt="橱窗外，双手贴近玻璃的人偶与街景倒影" /><div id="head-stage" aria-hidden="true"></div><div class="reflection" aria-hidden="true"></div></div>
+<div class="view inside" aria-hidden="true"><img id="inside" alt="从人偶眼中望向窗外，双手前方是阴雨街道、行人与车辆" /></div>
+<div class="crossing" aria-hidden="true"></div>
+<div class="next-entry" aria-hidden="true">
+  <span class="next-entry-dot"></span>
+  <span class="next-entry-zh">点击任意处进入</span>
+  <span class="next-entry-en">Click anywhere to enter</span>
+</div>
+</main><script type="module" src="./scene/main.js"></script></body></html>

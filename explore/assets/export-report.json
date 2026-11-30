@@ -1,0 +1,146 @@
+{
+  "materials": [
+    {
+      "material": "Aged warm brass",
+      "baked": false
+    },
+    {
+      "material": "tripo_mat_2b7a697d-441f-49b4-9edd-4a73c1523bca",
+      "baked": true
+    },
+    {
+      "material": "Deep walnut / vertical grain",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_e234f963-f568-490f-b485-5b16fb70c693",
+      "baked": true
+    },
+    {
+      "material": "Warm grey limestone",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_92d9099f-c711-418e-beac-5c38210ea417",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_6c44f3dc-33ff-43a4-9386-02975b3ddc85",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_4861f9a4-0ec4-4960-abbc-80d8c2022b06",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_66c5acc4-619e-4b20-9c5b-7ee2f6e505d5",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_6818eaae-b417-4bb7-9172-55f9cd80498c",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_764e7c84-625c-4e60-a8bf-736b5029a429",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_dde89a05-9c77-46c5-814c-ffef3298a2d1",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_3250c1d4-9f9d-432f-a428-ee5ac5621899",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_0ad4d9a2-535c-4a75-a910-9e8331e2c18a",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_b561de67-33cb-4264-b1fb-471e26ac3be2",
+      "baked": true
+    },
+    {
+      "material": "Foreground aged walnut / curved body",
+      "baked": true
+    },
+    {
+      "material": "Foreground aged walnut / satin top",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_38adfeb0-14d0-4679-9165-2c5fff8ee5ae",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_0596183c-7c9e-4162-ae15-c01569f95ba0",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_fcf559ae-605e-4e25-8a45-53615aaeb55e",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_7bcc4ab1-6908-4170-b911-8998d8f533b2",
+      "baked": true
+    },
+    {
+      "material": "Warm ivory plaster",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_a5f073a8-6985-47d8-8a9d-df1e273f4b92",
+      "baked": true
+    },
+    {
+      "material": "Folded beige wool",
+      "baked": false
+    },
+    {
+      "material": "Mirror glass / real interior reflection",
+      "baked": false
+    },
+    {
+      "material": "Soft luminous inset",
+      "baked": false
+    },
+    {
+      "material": "tripo_mat_e9e0baf8-762a-44fe-94a2-4cb006c1b242",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_0b7a3b76-5a68-475c-b6f6-db2793c224e6",
+      "baked": true
+    },
+    {
+      "material": "Recessed timber joint",
+      "baked": false
+    },
+    {
+      "material": "tripo_mat_dee9fd0a-3221-4937-8e4b-0127d90da7e0",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_abd5f659-7ce5-4c5b-8d41-bc7ac6d8e95c",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_17173d8d-ea97-47ea-9f22-e607960eb1cb",
+      "baked": true
+    },
+    {
+      "material": "Dark olive velvet curtains",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_1839ba14-7c67-4a61-89f6-45ec061e8db1",
+      "baked": true
+    },
+    {
+      "material": "tripo_mat_6c7d23e3-ba31-4305-a909-1d79359c63f7",
+      "baked": true
+    }
+  ],
+  "objects": 262,
+  "triangles": 10057196
+}

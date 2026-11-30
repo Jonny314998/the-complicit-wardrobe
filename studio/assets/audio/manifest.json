@@ -1,0 +1,257 @@
+{
+  "created": "2026-11-29",
+  "usage": "Local audition using the approved tracks and publicly available previews. No public distribution.",
+  "music": {
+    "layering": {
+      "source": {
+        "kind": "bandcamp",
+        "title": "Ambre",
+        "page": "https://nilsfrahm.bandcamp.com/track/ambre",
+        "preview": "https://t4.bcbits.com/stream/3fdc1ccb13fedf5da57fa03e250fd38d/mp3-128/2660084381?p=0&ts=1795970931&t=df3d1d34bd049fcda30f0a23088554eb8b568b88&token=1795970931_7d79444eb0dc727249161951bc596cebabffc12b",
+        "duration": 227.64,
+        "bytes": 3654623,
+        "usage": "local user-requested audition only"
+      },
+      "excerptStart": 5,
+      "requestedDuration": 86,
+      "loopOverlap": 2.5,
+      "file": "music-layering.mp3",
+      "duration": 83.5,
+      "channels": 2,
+      "sampleRate": 32000,
+      "peak": 0.6837154030799866,
+      "rms": 0.07341893485569788,
+      "pcmSeamDelta": 0.0052330829203128815,
+      "bytes": 1427876,
+      "playbackStatus": "archived-not-loaded-by-runtime"
+    },
+    "colour": {
+      "source": {
+        "kind": "bandcamp",
+        "title": "It Feels Like Floating",
+        "page": "https://marylattimoreharpist.bandcamp.com/track/it-feels-like-floating",
+        "preview": "https://t4.bcbits.com/stream/60fe6107c3512d7d3a84af81af84c2ee/mp3-128/641373857?p=0&ts=1795970931&t=d002466e77bb13b78344b00163c865948ac45617&token=1795970931_c99cc4f1705bd274430d857fd0934a20f4ea886e",
+        "duration": 691.348,
+        "bytes": 11062542,
+        "usage": "local user-requested audition only"
+      },
+      "excerptStart": 12,
+      "requestedDuration": 100,
+      "loopOverlap": 2.5,
+      "file": "music-colour.mp3",
+      "duration": 97.5,
+      "channels": 2,
+      "sampleRate": 32000,
+      "peak": 0.4848232567310333,
+      "rms": 0.07149230869768036,
+      "pcmSeamDelta": 0.002195513457991183,
+      "bytes": 1853180,
+      "playbackStatus": "archived-not-loaded-by-runtime"
+    },
+    "silhouette": {
+      "source": {
+        "kind": "apple",
+        "artist": "Julia Kent",
+        "title": "Last Hour Story",
+        "page": "https://itunes.apple.com/search?term=Julia%20Kent%20Last%20Hour%20Story&entity=song&limit=10",
+        "trackPage": "https://music.apple.com/us/album/last-hour-story/1440878742?i=1440878743&uo=4",
+        "previewOnly": true,
+        "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/43/55/a9/4355a95d-a474-d0bc-f516-18d66569b7fc/mzaf_9100162545693883040.plus.aac.p.m4a",
+        "bytes": 1105514,
+        "usage": "local user-requested audition only"
+      },
+      "excerptStart": 0,
+      "requestedDuration": 90,
+      "loopOverlap": 2.5,
+      "file": "music-silhouette.mp3",
+      "duration": 27.42909375,
+      "channels": 2,
+      "sampleRate": 32000,
+      "peak": 0.46177905797958374,
+      "rms": 0.07700882294835448,
+      "pcmSeamDelta": 0.0056079477071762085,
+      "bytes": 480356,
+      "playbackStatus": "archived-not-loaded-by-runtime"
+    },
+    "materials": {
+      "source": {
+        "kind": "apple",
+        "artist": "Ólafur Arnalds",
+        "title": "saman",
+        "page": "https://itunes.apple.com/search?term=Olafur%20Arnalds%20saman&entity=song&limit=20",
+        "trackPage": "https://music.apple.com/us/album/saman/1390704147?i=1390704156&uo=4",
+        "previewOnly": true,
+        "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5b/4a/8e/5b4a8ef5-6d31-eab1-833d-c6d9e842f290/mzaf_11461226826114240306.plus.aac.p.m4a",
+        "bytes": 1034770,
+        "usage": "local user-requested audition only"
+      },
+      "excerptStart": 0,
+      "requestedDuration": 90,
+      "loopOverlap": 2.5,
+      "file": "music-materials.mp3",
+      "duration": 27.47553125,
+      "channels": 2,
+      "sampleRate": 32000,
+      "peak": 0.6262558698654175,
+      "rms": 0.0799395094146353,
+      "pcmSeamDelta": 0.007571455091238022,
+      "bytes": 513764,
+      "playbackStatus": "archived-not-loaded-by-runtime"
+    },
+    "studio": {
+      "source": {
+        "artist": "Dictaphone",
+        "title": "Manami",
+        "page": "https://www.anost.net/release/E827/dictaphone%2Fpoems-from-a-rooftop",
+        "preview": "https://resources.anost.net/track/a0ed2460-0a71-4e82-a93c-bc2907bb2cb4/snippet.mp3",
+        "bytes": 1595123,
+        "usage": "public snippet for local requested preview"
+      },
+      "sourcePreviewStart": 44,
+      "sourcePreviewEnd": 68,
+      "excerptStart": 44,
+      "requestedDuration": 24,
+      "loopOverlap": 0,
+      "edgeFadeSeconds": 0.04,
+      "loopMethod": "single contiguous excerpt; no overlapping source moments",
+      "sourceOriginalTrackOffset": "unknown; timestamps refer to the public preview",
+      "file": "music-studio-manami-single-v4.mp3",
+      "duration": 24,
+      "channels": 2,
+      "sampleRate": 32000,
+      "peak": 0.42000383138656616,
+      "rms": 0.069004656015851,
+      "pcmSeamDelta": 0,
+      "bytes": 416492
+    }
+  },
+  "effects": {
+    "paper": {
+      "source": {
+        "kind": "freesound",
+        "page": "https://freesound.org/people/nebulousflynn/sounds/220304/",
+        "preview": "https://cdn.freesound.org/previews/220/220304_2962342-hq.mp3",
+        "bytes": 1332480,
+        "usage": "local user-requested audition only"
+      },
+      "excerptStart": 0.15,
+      "filter": "highpass=f=120,lowpass=f=4800,acompressor=threshold=0.10:ratio=2:attack=14:release=120,loudnorm=I=-24:TP=-7:LRA=7",
+      "file": "fx-paper.mp3",
+      "duration": 54.84,
+      "channels": 1,
+      "sampleRate": 32000,
+      "peak": 0.6323791742324829,
+      "rms": 0.03304197949144248,
+      "pcmSeamDelta": 0.054384052753448486,
+      "bytes": 436040
+    },
+    "mechanical": {
+      "source": {
+        "kind": "freesound",
+        "page": "https://freesound.org/people/PatrickLieberkind/sounds/212973/",
+        "preview": "https://cdn.freesound.org/previews/212/212973_2986310-hq.mp3",
+        "bytes": 652512,
+        "usage": "local user-requested audition only"
+      },
+      "excerptStart": 0.15,
+      "filter": "highpass=f=100,lowpass=f=2300,equalizer=f=1300:t=q:w=1:g=-3,acompressor=threshold=0.08:ratio=3:attack=16:release=180,loudnorm=I=-24:TP=-8:LRA=6",
+      "file": "fx-mechanical-continuous.mp3",
+      "duration": 1.4,
+      "channels": 1,
+      "sampleRate": 32000,
+      "peak": 0.2185925394296646,
+      "rms": 0.02717619207903876,
+      "pcmSeamDelta": 0.00245802104473114,
+      "bytes": 20456,
+      "continuousExcerptStartWithinProcessed": 5.25,
+      "refinement": "Dense 1.6s approved B passage, smoothed envelope, gentle saturation and 200ms overlap for continuous moon rotation"
+    },
+    "fabric": {
+      "source": {
+        "kind": "freesound",
+        "page": "https://freesound.org/people/conk0018/sounds/713009/",
+        "preview": "https://cdn.freesound.org/previews/713/713009_41750-hq.mp3",
+        "bytes": 180528,
+        "usage": "local user-requested audition only"
+      },
+      "excerptStart": 0.25,
+      "filter": "highpass=f=100,lowpass=f=3600,acompressor=threshold=0.09:ratio=2:attack=20:release=160,loudnorm=I=-25:TP=-8:LRA=7",
+      "file": "fx-fabric.mp3",
+      "duration": 7.67809375,
+      "channels": 1,
+      "sampleRate": 32000,
+      "peak": 0.39116424322128296,
+      "rms": 0.04088301578047013,
+      "pcmSeamDelta": 4.203895392974451e-45,
+      "bytes": 64088
+    },
+    "elastic": {
+      "source": {
+        "kind": "pixabay",
+        "title": "Stretch Rubber Rope Foley 8",
+        "page": "https://pixabay.com/sound-effects/film-special-effects-stretch-rubber-rope-foley-8-209722/",
+        "preview": "https://cdn.pixabay.com/audio/2024/05/16/audio_0c5243cf95.mp3",
+        "bytes": 132096,
+        "usage": "local user-requested audition only"
+      },
+      "excerptStart": 0.12,
+      "filter": "highpass=f=75,lowpass=f=1100:p=2,lowpass=f=1600:p=2,equalizer=f=750:t=q:w=1.2:g=-4,acompressor=threshold=0.045:ratio=4:attack=12:release=220,loudnorm=I=-27:TP=-9:LRA=5,volume=0.70",
+      "file": "fx-elastic-gentle.mp3",
+      "duration": 3.188,
+      "channels": 1,
+      "sampleRate": 32000,
+      "peak": 0.3522697985172272,
+      "rms": 0.030559769592589426,
+      "pcmSeamDelta": 0.02431151270866394,
+      "bytes": 23336
+    }
+  },
+  "removedMusic": {
+    "studio": {
+      "source": {
+        "kind": "apple",
+        "artist": "Dictaphone",
+        "title": "Manami",
+        "page": "https://itunes.apple.com/search?term=Dictaphone%20Manami&entity=song&limit=10",
+        "trackPage": "https://music.apple.com/us/album/manami/1518404370?i=1518404526&uo=4",
+        "previewOnly": true,
+        "preview": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/5e/7e/13/5e7e131c-2fca-c15b-f1ac-99cbb678b87f/mzaf_17144491438637596728.plus.aac.p.m4a",
+        "bytes": 1033962,
+        "usage": "local user-requested audition only"
+      },
+      "excerptStart": 0,
+      "requestedDuration": 90,
+      "loopOverlap": 2.5,
+      "file": "music-studio.mp3",
+      "duration": 27.42909375,
+      "channels": 2,
+      "sampleRate": 32000,
+      "peak": 0.701802670955658,
+      "rms": 0.045540850950617114,
+      "pcmSeamDelta": 0.01761975046247244,
+      "bytes": 492524
+    }
+  },
+  "currentPlayback": {
+    "updatedAt": "2026-11-29",
+    "music": "Dictaphone — Manami",
+    "file": "music-studio-manami-single-v4.mp3",
+    "scenes": [
+      "studio",
+      "layering",
+      "colour",
+      "materials",
+      "silhouette"
+    ],
+    "sourceCount": 1,
+    "studySwitch": "Keep the same source, playhead, loop and gain running; no restart or crossfade between studies.",
+    "stageBoundary": "Fade on entering/leaving the entire studio stage.",
+    "effects": "Existing motion-synchronised paper, colour-wheel mechanical, fabric and gentle elastic effects retained.",
+    "archivedStudyTracks": [
+      "Ambre",
+      "It Feels Like Floating",
+      "saman",
+      "Last Hour Story"
+    ]
+  }
+}

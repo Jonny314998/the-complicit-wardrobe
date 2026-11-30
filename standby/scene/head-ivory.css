@@ -1,0 +1,13 @@
+@import url('./head-repaired.css');
+
+/* This reflection stays on the glass while the textured sculpture moves behind it. */
+#head-stage::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:.035;
+  background:linear-gradient(100deg,transparent 38%,#b6c0c4 49%,transparent 60%);
+  mask:url('../assets/head-removal-repaired.svg') center / 100% 100% no-repeat;
+  -webkit-mask:url('../assets/head-removal-repaired.svg') center / 100% 100% no-repeat;
+}

@@ -1,0 +1,37 @@
+{
+  "createdAt": "2026-11-29T14:05:44.849Z",
+  "clips": [
+    {
+      "name": "stitch-tighten",
+      "approved": true,
+      "source": "user-supplied video audio",
+      "sourceSha256": "0a8c6b13a605e512c2219f6b2d59395365012a9945eab7973637140489b566ff",
+      "assetSha256": "6883fb080582a26d52e7f103da12a569065cbcbcba9b355fb71a1738761131e2",
+      "duration": 1.5,
+      "sampleRate": 48000,
+      "channels": 1,
+      "excerpt": {
+        "start": 6,
+        "end": 7.2,
+        "playbackRate": 0.8
+      },
+      "processing": "light FFT noise reduction (5dB), 85Hz highpass, 2300Hz lowpass, gentle compression and loudness control; 140ms fade in, 270ms fade out",
+      "trigger": "once per cloth transition, during animation seconds 1.0 to 2.5; cancelled on hiding",
+      "approvedAt": "2026-11-29T15:04:34.009Z"
+    },
+    {
+      "name": "hanger-settle",
+      "approved": true,
+      "reviewChoice": "hanger A",
+      "source": "https://freesound.org/people/Millavsb/sounds/197891/",
+      "author": "Millavsb",
+      "license": "CC0",
+      "excerpt": {
+        "start": 1.32,
+        "duration": 0.8
+      },
+      "processing": "trim leading silence, highpass60Hz lowpass5kHz, loudness adjustment and short fades",
+      "trigger": "once at route.hookContactAt (9.35s)"
+    }
+  ]
+}

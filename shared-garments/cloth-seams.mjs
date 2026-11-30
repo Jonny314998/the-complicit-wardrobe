@@ -1,0 +1,11 @@
+import * as THREE from '../explore/vendor/three.module.js';
+import {clothBackMaterial} from './volume.mjs';
+export function closeClothSheet(front,outline,pointAt,texture,{thickness=.0022}={}){
+ const rear=front.clone(false);rear.geometry=front.geometry.clone();rear.material=front.material.clone();rear.material.side=THREE.BackSide;rear.material.onBeforeCompile=front.material.onBeforeCompile;rear.material.customProgramCacheKey=front.material.customProgramCacheKey;rear.name=front.name+' · dyed reverse';
+ const position=rear.geometry.attributes.position;for(let i=0;i<position.count;i++)position.setZ(i,position.getZ(i)-thickness);rear.position.set(0,0,0);front.material.side=THREE.FrontSide;front.add(rear);
+ const vertices=[],uv=[],bodyUV=[],sourcePosition=front.geometry.attributes.position,sourceBody=front.geometry.attributes.bodyUV;
+ for(const [aIndex,bIndex] of front.geometry.userData.boundaryEdges||[]){const a=new THREE.Vector3().fromBufferAttribute(sourcePosition,aIndex),b=new THREE.Vector3().fromBufferAttribute(sourcePosition,bIndex),c=a.clone().add(new THREE.Vector3(0,0,-thickness)),d=b.clone().add(new THREE.Vector3(0,0,-thickness)),bu=sourceBody?[sourceBody.getX(aIndex),sourceBody.getY(aIndex)]:[0,0],bv=sourceBody?[sourceBody.getX(bIndex),sourceBody.getY(bIndex)]:[0,0];for(const [p,t] of [[a,bu],[c,bu],[b,bv],[b,bv],[c,bu],[d,bv]]){vertices.push(...p.toArray());uv.push(p.x,p.y);bodyUV.push(...t);}}
+ if(vertices.length){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('bodyUV',new THREE.Float32BufferAttribute(bodyUV,2));geo.computeVertexNormals();const material=clothBackMaterial(texture),compile=material.onBeforeCompile,frontCompile=front.material.onBeforeCompile,key=front.material.customProgramCacheKey();material.onBeforeCompile=shader=>{compile(shader);frontCompile(shader);};material.customProgramCacheKey=()=>key+'-sealed-cloth-edge';const edge=new THREE.Mesh(geo,material);edge.name=front.name+' · closed dyed cut edges';edge.castShadow=true;edge.receiveShadow=true;front.add(edge);}
+ front.userData.closedClothSheet=true;
+ front.userData.cutEdgeCount=vertices.length/18;
+}
