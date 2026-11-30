@@ -1,3 +1,4 @@
+import {createContourGesture} from './contour-gesture.mjs?v=20261130-gentle-1';
 import {installWorkingPreview} from '../../working-preview.mjs';
 import * as THREE from './vendor/three.module.js';
 import {createRopeMotionProbe} from '../../rope-motion.mjs';
@@ -46,10 +47,9 @@ const pivot=new THREE.Group();scene.add(pivot);
 let model=null,targetRotation=0,currentRotation=0;
 let tensionSystem=null;
 let gestureTarget=0;
-let lastHandSeen=-Infinity;
 const gestureControl={amount:0,regionY:.5,side:0,angle:0,active:false,frozen:false};
 const gestureSmoothed={amount:0,regionY:.5,side:0,angle:0};
-let frozenControl=null,restoreUntilHand=false,linkedContext={};
+let frozenControl=null,geometryHeld=false,linkedContext={};
 const debugGestureState=new URLSearchParams(location.search).get('state');
 if(debugGestureState==='tight')gestureTarget=0;
 if(debugGestureState==='open')gestureTarget=1;
@@ -63,6 +63,9 @@ if(Number.isFinite(debugGestureAmount)){
   gestureControl.active=true;
 }
 
+const contourGesture=createContourGesture(gestureControl);
+Experience.onActive(active=>contourGesture.setActive(active&&!document.hidden));
+document.addEventListener('visibilitychange',()=>contourGesture.setActive(Experience.active&&!document.hidden));
 function makeFiberTexture(){
   const fiber=document.createElement('canvas');fiber.width=96;fiber.height=8;
   const context=fiber.getContext('2d');
@@ -548,6 +551,7 @@ function createContinuousThreadSystem(target,box){
         parent.postMessage({type:'atelier:audio-motion',module:'silhouette',...audioMotion},location.origin);
       }
     },
+    hold(){velocities.fill(0);},
     snapshot(control){
       const points=[];
       const stride=Math.max(1,Math.floor(pointCount/520));
@@ -626,7 +630,7 @@ function createContinuousThreadSystem(target,box){
         recordedAt:new Date().toISOString(),
         pointCount,
         sampleStride:stride,
-        confirmation:{stableHoldMs:3000,source:'stationary-hand-pose'},
+        confirmation:{stableHoldMs:0,source:'current-visible-contour'},
         control:{
           amount:Number(control.amount.toFixed(4)),
           regionY:Number(control.regionY.toFixed(4)),
@@ -655,135 +659,64 @@ function createContinuousThreadSystem(target,box){
   };
 }
 
-async function startHandTracking(){
-  if(!Experience.active||!navigator.mediaDevices?.getUserMedia)return;
-  try{
-    const landmarker=await preparedTracker;
-    if(!landmarker)throw Error('Gesture engine unavailable');
-    const video=document.createElement('video');
-    video.muted=true;video.playsInline=true;video.setAttribute('aria-hidden','true');
-    video.style.display='none';document.body.appendChild(video);
-    video.srcObject=await window.ExperienceCamera.acquire();
-    await video.play();
-    let lastVideoTime=-1;
-    let confirmationStarted=0;
-    let confirmationLatched=false;
-    let stableReference=null;
-    let unlockStarted=0;
-    const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
-    const saveStructure=()=>{
-      if(!tensionSystem)return;
-      const snapshot=tensionSystem.snapshot(gestureSmoothed);
-      const storageKey='mannequin-extension-structures-v1';
-      let history=[];
-      try{history=JSON.parse(localStorage.getItem(storageKey)||'[]')}catch{}
-      if(!Array.isArray(history))history=[];
-      history.push(snapshot);
-      localStorage.setItem(storageKey,JSON.stringify(history.slice(-30)));
-      const analysisKey='mannequin-preferred-contours-v1';
-      let analyses=[];
-      try{analyses=JSON.parse(localStorage.getItem(analysisKey)||'[]')}catch{}
-      if(!Array.isArray(analyses))analyses=[];
-      analyses.push({
-        recordId:snapshot.recordId,
-        recordedAt:snapshot.recordedAt,
-        confirmation:snapshot.confirmation,
-        control:snapshot.control,
-        morphology:snapshot.morphology
-      });
-      localStorage.setItem(analysisKey,JSON.stringify(analyses.slice(-60)));
-      window.dispatchEvent(new CustomEvent('mannequin-structure-captured',{detail:snapshot}));
-      window.dispatchEvent(new CustomEvent('mannequin-preferred-contour-analyzed',{detail:snapshot}));
-    };
-    const detect=()=>{
-      if(!Experience.active){requestAnimationFrame(detect);return;}
-      if(video.readyState>=2&&video.currentTime!==lastVideoTime){
-        lastVideoTime=video.currentTime;
-        const result=landmarker.detectForVideo(video,performance.now());
-        const landmarks=result.landmarks?.[0];
-        if(landmarks){
-          restoreUntilHand=false;
-          const palm=Math.max(distance(landmarks[0],landmarks[9]),.035);
-          const thumb=landmarks[4],finger=landmarks[8];
-          const pinch=distance(thumb,finger)/palm;
-          const normalized=THREE.MathUtils.clamp((pinch-.12)/.78,0,1);
-          const vx=finger.x-thumb.x,vy=finger.y-thumb.y;
-          const vectorLength=Math.max(Math.hypot(vx,vy),.0001);
-          const palmPoints=[landmarks[0],landmarks[5],landmarks[9],landmarks[13],landmarks[17]];
-          const palmCenter=palmPoints.reduce((sum,point)=>({x:sum.x+point.x,y:sum.y+point.y}),{x:0,y:0});
-          palmCenter.x/=palmPoints.length;palmCenter.y/=palmPoints.length;
-          const fieldX=.5-palmCenter.x,fieldY=.5-palmCenter.y;
-          const fieldLength=Math.hypot(fieldX,fieldY);
-          const angle=fieldLength>.035?Math.atan2(fieldY,fieldX):gestureControl.angle;
-          const midpointX=(finger.x+thumb.x)*.5;
-          const continuousRegion=THREE.MathUtils.clamp(.5+.38*(-vy/vectorLength),.08,.92);
-          const continuousSide=THREE.MathUtils.clamp((.5-midpointX)*1.25+(vx/vectorLength)*.34,-1,1);
-          const targetAmount=THREE.MathUtils.smoothstep(normalized,.08,.82);
-          const wrist=landmarks[0];
-          const extended=(tip,pip)=>distance(wrist,landmarks[tip])>distance(wrist,landmarks[pip])*1.16;
-          const openPalm=extended(8,6)&&extended(12,10)&&extended(16,14)&&extended(20,18)&&
-            distance(landmarks[4],landmarks[5])>palm*.72&&distance(landmarks[4],landmarks[17])>palm*1.05;
-
-          if(!gestureControl.frozen){
-            gestureTarget=targetAmount;
-            gestureControl.amount=targetAmount;
-            gestureControl.regionY=continuousRegion;
-            gestureControl.side=continuousSide;
-            gestureControl.angle=angle;
-            gestureControl.active=true;
-          }
-
-          if(!gestureControl.frozen){
-            unlockStarted=0;
-            // 以画面实际使用的平滑形态判断静止，避免偏心大轮廓被原始手部坐标的细微抖动反复清零。
-            const currentPose={
-              amount:gestureSmoothed.amount,
-              regionY:gestureSmoothed.regionY,
-              side:gestureSmoothed.side,
-              angle:gestureSmoothed.angle
-            };
-            const stableEnough=stableReference&&
-              Math.abs(currentPose.amount-stableReference.amount)<.10&&
-              Math.abs(currentPose.regionY-stableReference.regionY)<.09&&
-              Math.abs(currentPose.side-stableReference.side)<.14&&
-              Math.abs(Math.atan2(Math.sin(currentPose.angle-stableReference.angle),Math.cos(currentPose.angle-stableReference.angle)))<.25;
-            const canConfirm=targetAmount>.18||openPalm;
-            if(!canConfirm){
-              confirmationStarted=0;confirmationLatched=false;stableReference=null;
-            }else if(!stableEnough){
-              confirmationStarted=performance.now();confirmationLatched=false;stableReference=currentPose;
-            }else if(!confirmationLatched&&performance.now()-confirmationStarted>=3000){
-              confirmationLatched=true;
-              frozenControl={...gestureControl,frozen:true};
-              Object.assign(gestureControl,frozenControl);
-              saveStructure();
-            }
-          }else{
-            confirmationStarted=0;stableReference=null;
-            if(normalized<.22){
-              if(!unlockStarted)unlockStarted=performance.now();
-              if(performance.now()-unlockStarted>360){
-                gestureControl.frozen=false;
-                frozenControl=null;
-                unlockStarted=0;
-                confirmationLatched=false;
-              }
-            }else unlockStarted=0;
-          }
-          lastHandSeen=performance.now();
-        }else if(!restoreUntilHand&&!gestureControl.frozen&&performance.now()-lastHandSeen>1800){
-          gestureTarget=0;
-          gestureControl.amount=0;
-          gestureControl.active=false;
-          confirmationStarted=0;confirmationLatched=false;stableReference=null;
-        }
-      }
-      requestAnimationFrame(detect);
-    };
-    detect();
-  }catch(error){
-    console.info('Hand tracking unavailable; keeping the semi-relaxed state.',error);
+function holdVisibleShape(){
+ geometryHeld=true;frozenControl={...gestureSmoothed,frozen:true};
+ Object.assign(gestureControl,frozenControl);tensionSystem?.hold();
+ parent.postMessage({type:'atelier:audio-motion',module:'silhouette',speed:0,stretch:0,tension:0,pan:0},location.origin);
+}
+function saveStructure(confirmation){
+ if(contourGesture.state().phase==='saved')return true;
+ if(!tensionSystem){parent.postMessage({type:'atelier:record-error',message:'轮廓模型正在载入，请稍候'},location.origin);return false;}
+ const snapshot=tensionSystem.snapshot(frozenControl||gestureSmoothed);snapshot.confirmation=confirmation;
+ try{
+  for(const [key,limit,value] of [['mannequin-extension-structures-v1',30,snapshot],['mannequin-preferred-contours-v1',60,{recordId:snapshot.recordId,recordedAt:snapshot.recordedAt,confirmation:snapshot.confirmation,control:snapshot.control,morphology:snapshot.morphology}]]){
+   let records=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(records))records=[];records.push(value);localStorage.setItem(key,JSON.stringify(records.slice(-limit)));
   }
+  contourGesture.markSaved();holdVisibleShape();
+  dispatchEvent(new CustomEvent('mannequin-structure-captured',{detail:snapshot}));
+  dispatchEvent(new CustomEvent('mannequin-preferred-contour-analyzed',{detail:snapshot}));return true;
+ }catch{parent.postMessage({type:'atelier:record-error',message:'记录未保存，请检查浏览器存储空间'},location.origin);return false;}
+}
+let lastGestureLabel='';
+function markGestureStatus(now){
+ const state=contourGesture.state(now);document.body.dataset.contourGestureStatus=state.phase;
+ document.body.dataset.contourControl=JSON.stringify(state.control);
+ if(state.remainingMs!==null)document.body.dataset.contourSaveRemainingMs=String(Math.ceil(state.remainingMs));else delete document.body.dataset.contourSaveRemainingMs;
+ const label=state.phase+Experience.language;
+ if(label===lastGestureLabel)return;lastGestureLabel=label;
+ const tip=document.querySelector('#tip');
+ if(tip)tip.textContent=state.phase==='withdrawing'?Experience.t('当前轮廓已保留 · 收回手满2秒自动保存','Shape held · saving after 2 seconds without a hand'):state.phase==='saved'?Experience.t('轮廓已保存','Silhouette saved'):Experience.t('小幅移动微调轮廓 · 收回手2秒保存 · 拖动换角度','Move a little to refine · withdraw for 2 seconds to save · drag to inspect');
+}
+async function startHandTracking(){
+ if(!Experience.active||!navigator.mediaDevices?.getUserMedia)return;
+ try{
+  const landmarker=await preparedTracker;if(!landmarker)throw Error('Gesture engine unavailable');
+  const video=document.createElement('video');video.muted=true;video.playsInline=true;video.setAttribute('aria-hidden','true');video.style.display='none';document.body.appendChild(video);
+  video.srcObject=await window.ExperienceCamera.acquire();await video.play();
+  let lastVideoTime=-1;
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+  const detect=()=>{
+   if(!Experience.active||document.hidden){requestAnimationFrame(detect);return;}
+   const now=performance.now();
+   if(video.readyState>=2&&video.currentTime!==lastVideoTime){
+    lastVideoTime=video.currentTime;const landmarks=landmarker.detectForVideo(video,now).landmarks?.[0];
+    let input=null;
+    if(landmarks){
+     const palm=Math.max(distance(landmarks[0],landmarks[9]),.035),thumb=landmarks[4],finger=landmarks[8];
+     const normalized=THREE.MathUtils.clamp((distance(thumb,finger)/palm-.12)/.78,0,1);
+     const vx=finger.x-thumb.x,vy=finger.y-thumb.y,vectorLength=Math.max(Math.hypot(vx,vy),.0001);
+     const palmPoints=[landmarks[0],landmarks[5],landmarks[9],landmarks[13],landmarks[17]],palmCenter=palmPoints.reduce((sum,point)=>({x:sum.x+point.x/palmPoints.length,y:sum.y+point.y/palmPoints.length}),{x:0,y:0});
+     const fieldX=.5-palmCenter.x,fieldY=.5-palmCenter.y;
+     input={amount:THREE.MathUtils.smoothstep(normalized,.08,.82),regionY:THREE.MathUtils.clamp(.5+.38*(-vy/vectorLength),.08,.92),side:THREE.MathUtils.clamp((.5-(finger.x+thumb.x)*.5)*1.25+(vx/vectorLength)*.34,-1,1),angle:Math.hypot(fieldX,fieldY)>.035?Math.atan2(fieldY,fieldX):gestureControl.angle};
+    }
+    const result=contourGesture.observe(input,now,gestureSmoothed);
+    if(result.action==='hold')holdVisibleShape();
+    if(result.moved){geometryHeld=false;frozenControl=null;Object.assign(gestureControl,result.control,{active:true,frozen:false});gestureTarget=gestureControl.amount;}
+   }
+   const confirmation=contourGesture.tick(now);if(confirmation)saveStructure(confirmation);
+   markGestureStatus(now);requestAnimationFrame(detect);
+  };detect();
+ }catch(error){console.info('Hand tracking unavailable; retaining the current contour.',error);}
 }
 
 new GLTFLoader().load('./assets/mannequin.glb',gltf=>{
@@ -842,6 +775,7 @@ function render(){
   const now=performance.now();
   currentRotation+=(targetRotation-currentRotation)*.085;
   pivot.rotation.y=currentRotation;
+  if(!geometryHeld){
   const source=frozenControl||gestureControl;
   const follow=source.frozen?.07:.14;
   gestureSmoothed.amount+=(source.amount-gestureSmoothed.amount)*follow;
@@ -850,16 +784,11 @@ function render(){
   const angleDelta=Math.atan2(Math.sin(source.angle-gestureSmoothed.angle),Math.cos(source.angle-gestureSmoothed.angle));
   gestureSmoothed.angle+=angleDelta*follow;
   tensionSystem?.update(now,gestureSmoothed);
+  }
   renderer.render(scene,camera);requestAnimationFrame(render);
 }
 render();
-// Integration-only capture request; the original saved module remains unchanged.
-addEventListener('atelier:capture-contour',()=>{
- if(!tensionSystem){parent.postMessage({type:'atelier:record-error',message:'轮廓模型正在载入，请稍候'},location.origin);return;}
- const snapshot=tensionSystem.snapshot(gestureSmoothed);snapshot.confirmation={source:'personal-preference-button',stableHoldMs:0};
- try{for(const [key,limit,value] of [['mannequin-extension-structures-v1',30,snapshot],['mannequin-preferred-contours-v1',60,{recordId:snapshot.recordId,recordedAt:snapshot.recordedAt,confirmation:snapshot.confirmation,control:snapshot.control,morphology:snapshot.morphology}]]){let records=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(records))records=[];records.push(value);localStorage.setItem(key,JSON.stringify(records.slice(-limit)));}dispatchEvent(new CustomEvent('mannequin-structure-captured',{detail:snapshot}));}
- catch{parent.postMessage({type:'atelier:record-error',message:'记录未保存，请检查浏览器存储空间'},location.origin);}
-});
+addEventListener('atelier:capture-contour',()=>saveStructure({source:'personal-preference-button',stableHoldMs:0}));
 
 installWorkingPreview({kind:'silhouette'});
-addEventListener('atelier:context',event=>{linkedContext=event.detail;const previous=linkedContext.selections?.silhouette?.control;if(previous&&Number.isFinite(previous.amount)){for(const key of ['amount','regionY','side','angle'])if(Number.isFinite(previous[key]))gestureControl[key]=gestureSmoothed[key]=previous[key];gestureControl.frozen=false;frozenControl=null;restoreUntilHand=true;document.body.dataset.restoredChoice='silhouette'}});
+addEventListener('atelier:context',event=>{linkedContext=event.detail;const previous=linkedContext.selections?.silhouette?.control;if(previous&&Number.isFinite(previous.amount)){for(const key of ['amount','regionY','side','angle'])if(Number.isFinite(previous[key]))gestureControl[key]=gestureSmoothed[key]=previous[key];gestureControl.frozen=false;frozenControl=null;geometryHeld=false;contourGesture.restore(gestureSmoothed);document.body.dataset.restoredChoice='silhouette'}});

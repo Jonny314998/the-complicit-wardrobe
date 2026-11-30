@@ -6,7 +6,7 @@
   <title>人台模型置换 / Mannequin Model Replacement</title>
   <link rel="preload" as="image" href="./assets/mannequin-instant-poster.png?v=20261124-3" fetchpriority="high">
   <link rel="stylesheet" href="./style.css">
-<script src="/the-complicit-wardrobe/shared/foley.js"></script><script src="/the-complicit-wardrobe/shared/camera.js"></script><script src="/the-complicit-wardrobe/shared/runtime.js" data-role="studio:silhouette"></script><script src="/the-complicit-wardrobe/shared/play-instructions.js" data-role="studio:silhouette"></script><script src="/the-complicit-wardrobe/studio/module-context.js"></script></head>
+<script src="/the-complicit-wardrobe/shared/foley.js"></script><script src="/the-complicit-wardrobe/shared/camera.js"></script><script src="/the-complicit-wardrobe/shared/runtime.js" data-role="studio:silhouette"></script><script src="/the-complicit-wardrobe/shared/play-instructions.js?v=20261130-contour-2s" data-role="studio:silhouette"></script><script src="/the-complicit-wardrobe/studio/module-context.js"></script></head>
 <body>
   <main id="viewport">
     <div id="frame">
@@ -20,7 +20,7 @@
     <button id="reset" type="button">复位视角 / Reset view</button>
   </main>
   <script>
-    import('./main-morphology-recording.js?v=20261124-morphology-recording').catch(error=>{
+    import('./main-morphology-recording.js?v=20261130-gentle-withdraw-2s').catch(error=>{
       console.error(error);
       const status=document.querySelector('#loading span');
       if(status)status.textContent=`模型脚本错误 / Model script error: ${error.message}`;
