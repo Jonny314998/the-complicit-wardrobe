@@ -57,7 +57,7 @@ function checkReady(){
   a.addEventListener('click',confirmRecord,{capture:true});
   a.body.style.cursor='pointer';
  }
- if(a?.body?.dataset.ready&&b?.body?.dataset.characters==='8'&&b?.body?.dataset.discs==='8'&&b?.body?.dataset.lamp==='ready'&&characterSound.ready){
+ if(a?.body?.dataset.ready&&b?.body?.dataset.characters==='8'&&b?.body?.dataset.discs==='8'&&b?.body?.dataset.lamp==='ready'&&(characterSound.ready||characterSound.unavailable)){
   const players=a.querySelectorAll('canvas[data-frame]');
   if(players.length<8){requestAnimationFrame(checkReady);return;}
   if(!audioAttached){characterSound.attachGallery(a);characterSound.attachInput(b);audioAttached=true;}

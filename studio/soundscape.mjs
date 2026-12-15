@@ -5,13 +5,13 @@ const ROOT=new URL('./assets/audio/',import.meta.url);
 const assets={studio:'music-studio-manami-single-v4.mp3',paper:'fx-paper.mp3',mechanical:'fx-mechanical-continuous.mp3',fabric:'fx-fabric.mp3',elastic:'fx-elastic-gentle.mp3',confirm:'confirm.wav'};
 const musicNames=new Set(['studio','layering','colour','materials','silhouette']);
 export class StudioSoundscape{
- constructor({AudioContextClass=globalThis.AudioContext,fetcher=globalThis.fetch,body=document.body}={}){
+ constructor({AudioContextClass=globalThis.AudioContext||globalThis.webkitAudioContext,fetcher=globalThis.fetch,body=document.body}={}){
   this.AudioContextClass=AudioContextClass;this.body=body;this.bytes=new Map();this.buffers=new Map();this.music=new Map();this.fx=new Map();this.offsets=new Map();
   this.scene='studio';this.active=false;this.muted=false;this.visible=!document.hidden;this.disposed=false;this.motion={};this.peaks={};this.fxStarts={};this.stops=new Set();this.counts={transitions:0,motion:0,confirm:0};
   this.prepared=Promise.all(Object.entries(assets).map(async([name,file])=>{
    const response=await fetcher(new URL(file,ROOT));if(!response.ok)throw Error(`${name}: HTTP ${response.status}`);
    this.bytes.set(name,await response.arrayBuffer());
-  })).then(async()=>{this.body.dataset.audioAssets='ready';if(this.context)await this.decode();return true;}).catch(error=>{this.body.dataset.audioError=error.message;throw error;});
+  })).then(async()=>{this.body.dataset.audioAssets='ready';if(this.context)await this.decode();return true;}).catch(error=>{this.body.dataset.audioError=error.message;this.body.dataset.audio='unavailable';return false;});
   this.prepared.catch(()=>{});
   this.visibility=()=>{this.visible=!document.hidden;this.reconcile();};document.addEventListener('visibilitychange',this.visibility);
   this.key=event=>{if(this.active&&event.code==='KeyM'&&!event.repeat){this.muted=!this.muted;this.setMaster(this.active&&this.visible?.82:0,.18);}};
@@ -30,9 +30,11 @@ export class StudioSoundscape{
   this.body.dataset.audioContext=ctx.state;
  }
  prime(){
-  if(this.disposed)return;this.ensureContext();
+  if(this.disposed)return;
+  if(!this.AudioContextClass){this.body.dataset.audio='unavailable';return;}
+  try{this.ensureContext();}catch(error){this.body.dataset.audioError=error.message;this.context?.close().catch(()=>{});this.context=null;return;}
   const resume=this.context.state==='running'?Promise.resolve():this.context.resume();
-  resume.then(()=>this.prepared).then(()=>this.decode()).then(()=>{this.body.dataset.audioPrimed='true';this.reconcile();}).catch(error=>{this.body.dataset.audioError=error.message;});
+  resume.then(()=>this.prepared).then(ok=>ok?this.decode():null).then(()=>{if(!this.ready)return;this.body.dataset.audioPrimed='true';this.reconcile();}).catch(error=>{this.body.dataset.audioError=error.message;});
  }
  decode(){
   if(!this.context)return Promise.resolve();

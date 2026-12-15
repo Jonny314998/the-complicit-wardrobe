@@ -25,7 +25,7 @@ export class CharacterSoundscape {
     this.counts={turn:0,reset:0,engage:0,lock:0,loops:0};
     document.body.dataset.audio='preparing';
     this.prepared=this.prepare();
-    this.prepared.catch(error=>{document.body.dataset.audioError=error.message;console.error('Character audio:',error);});
+    this.prepared.catch(error=>this.disableAudio(error));
     this.timer=setInterval(()=>this.tick(),25);
     this.attachInput(document);
     document.addEventListener('visibilitychange',()=>{
@@ -35,13 +35,20 @@ export class CharacterSoundscape {
     });
     addEventListener('pagehide',()=>this.dispose(),{once:true});
   }
+  disableAudio(error){
+    this.unavailable=true;this.ready=false;
+    document.body.dataset.audio='unavailable';document.body.dataset.audioError=error.message;
+  }
   async prepare(){
-    const decoder=new OfflineAudioContext(2,1,48000);
+    const Decoder=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    if(!Decoder||!(window.AudioContext||window.webkitAudioContext))throw Error('Web Audio unavailable');
+    const decoder=new Decoder(2,1,48000);
     const results=await Promise.all(Object.entries(files).map(async([name,file])=>{
       const response=await fetch(new URL(file,base));if(!response.ok)throw Error(`Audio ${file}: ${response.status}`);
       const buffer=await decoder.decodeAudioData(await response.arrayBuffer());
       return [name,buffer];
     }));
+    if(this.unavailable||this.disposed)return;
     for(const [name,buffer] of results)this.buffers.set(name,buffer);
     this.ready=true;document.body.dataset.audio='prepared';
     document.body.dataset.audioLoop=JSON.stringify({start:20,end:20+this.buffers.get('music').duration,overlap:MUSIC_OVERLAP,period:this.buffers.get('music').duration-MUSIC_OVERLAP});
@@ -74,7 +81,8 @@ export class CharacterSoundscape {
   }
   ensureContext(){
     if(!this.context){
-      this.context=new AudioContext({latencyHint:'interactive'});
+      const Context=window.AudioContext||window.webkitAudioContext;
+      this.context=new Context({latencyHint:'interactive'});
       const ctx=this.context;
       this.master=ctx.createGain();this.master.gain.value=0;
       this.compressor=ctx.createDynamicsCompressor();this.compressor.threshold.value=-10;this.compressor.knee.value=12;this.compressor.ratio.value=3;
@@ -95,8 +103,8 @@ export class CharacterSoundscape {
     }
   }
   prime(){
-    if(this.closing||this.disposed)return;
-    this.ensureContext();
+    if(this.closing||this.disposed||this.unavailable)return;
+    try{this.ensureContext();}catch(error){this.context?.close().catch(()=>{});this.context=null;this.disableAudio(error);return;}
     if(this.context.state!=='running')this.context.resume().then(()=>{document.body.dataset.audioPrimed=String(this.context.state==='running');if(this.active)this.tick();}).catch(()=>{document.body.dataset.audioPrimed='false';});
     else document.body.dataset.audioPrimed='true';
   }
