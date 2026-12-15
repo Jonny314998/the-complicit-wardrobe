@@ -112,12 +112,11 @@ export class CharacterSoundscape {
   }
   scheduleMusic(){
     const ctx=this.context,buffer=this.buffers.get('music');
-    if(this.nextMusicAt<ctx.currentTime-.1)this.nextMusicAt=ctx.currentTime+.025;
+    if(this.nextMusicAt<ctx.currentTime)this.nextMusicAt=ctx.currentTime+.025;
     while(this.nextMusicAt<ctx.currentTime+.25){
       const start=this.nextMusicAt,end=start+buffer.duration,source=ctx.createBufferSource(),gain=ctx.createGain();
       source.buffer=buffer;source.connect(gain);gain.connect(this.musicGain);
       gain.gain.setValueCurveAtTime(fadeIn,start,MUSIC_OVERLAP);
-      gain.gain.setValueAtTime(1,start+MUSIC_OVERLAP);
       gain.gain.setValueCurveAtTime(fadeOut,end-MUSIC_OVERLAP,MUSIC_OVERLAP);
       source.start(start);source.stop(end+.002);
       const clip={source,gain};this.clips.add(clip);

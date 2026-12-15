@@ -167,7 +167,7 @@ async function startHandTracking(){
     const landmarker=await preparedTracker;
     if(!landmarker)throw Error('Gesture engine unavailable');
     const video=document.createElement('video');
-    video.muted=true;video.playsInline=true;video.style.display='none';
+    video.muted=true;video.playsInline=true;Object.assign(video.style,{position:'fixed',width:'1px',height:'1px',left:'0',bottom:'0',opacity:'.001',pointerEvents:'none'});
     document.body.appendChild(video);
     video.srcObject=await window.ExperienceCamera.acquire();
     await video.play();
@@ -179,10 +179,10 @@ async function startHandTracking(){
     let lastVideoTime=-1;
     let fistStarted=0,fistLatched=false,pinchStarted=0;
     const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-    const loop=()=>{
+    const loop=async()=>{
       if(!gestureEnabled)return;
       if(completing)return;
-      if(!Experience.active){requestAnimationFrame(loop);return;}
+      if(!Experience.active||Experience.visualsPaused||document.hidden){requestAnimationFrame(loop);return;}
       if(globalThis.__layeringIntroActive){
         handCursor.style.display='none';
         requestAnimationFrame(loop);
@@ -190,7 +190,7 @@ async function startHandTracking(){
       }
       if(video.readyState>=2&&video.currentTime!==lastVideoTime){
         lastVideoTime=video.currentTime;
-        const result=landmarker.detectForVideo(video,performance.now());
+        let result;try{result=await landmarker.detectForVideo(video,performance.now())}catch(error){document.body.dataset.handTrackingError=error.message;requestAnimationFrame(loop);return;}if(!Experience.active||Experience.visualsPaused){requestAnimationFrame(loop);return;}
         const hand=result.landmarks?.[0];
         const withdrawn=withdrawal.observe(!!hand,performance.now());
         if(hand){

@@ -4,10 +4,12 @@
   const rootStage = role.split(':')[0];
   let language = localStorage.getItem('wardrobe.language') === 'en' ? 'en' : 'zh';
   let active = window === top || (rootStage === 'standby' && !new URLSearchParams(location.search).has('prewarm'));
-  const listeners = new Set();
+  const listeners = new Set(),visualPauses=new Set(),pausedVideos=new Set();
   for(const type of ['pointerdown','keydown'])document.addEventListener(type,event=>{if(!event.isTrusted||!active)return;window.ExperienceFoley?.prime();if(window.ExperienceCamera?.diagnostics.status!=='denied')window.ExperienceCamera?.prime().catch(()=>{});try{top.ExperienceHost?.unlockAudio(rootStage,window);}catch{}},{capture:true,passive:true});
   const api = window.Experience = {
     role,
+    get visualsPaused(){return visualPauses.size>0;},
+    setVisualPaused(token,value){const before=visualPauses.size>0;if(value)visualPauses.add(token);else visualPauses.delete(token);const paused=visualPauses.size>0;if(before===paused)return;document.documentElement.toggleAttribute("data-visual-paused",paused);if(paused){for(const video of document.querySelectorAll("video"))if(!video.paused){pausedVideos.add(video);video.pause();}}else{for(const video of pausedVideos)if(active&&!document.hidden)video.play().catch(()=>{});pausedVideos.clear();}dispatchEvent(new CustomEvent("experience:visual-pause",{detail:paused}));},
     get active() { return active; },
     get language() { return language; },
     t(zh,en) { return language === 'en' ? en : zh; },
@@ -120,7 +122,7 @@
     if(!root)return;
     root.dataset.active = String(active);
     const style = document.createElement('style');
-    style.textContent = `html[data-active="false"] *,html[data-active="false"] *::before,html[data-active="false"] *::after{animation-play-state:paused!important}
+    style.textContent = `html[data-active="false"] *,html[data-active="false"] *::before,html[data-active="false"] *::after,html[data-visual-paused] *,html[data-visual-paused] *::before,html[data-visual-paused] *::after{animation-play-state:paused!important}
       html[lang="en"] .next-entry-zh,html[lang="zh-CN"] .next-entry-en{display:none}
       .caption small,.brassTab small,.save-preference small,#gestureButton small{display:none!important}
       #gestureButton em{font-style:normal}`;

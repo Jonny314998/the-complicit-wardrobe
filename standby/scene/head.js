@@ -2,12 +2,11 @@ import { HEAD_CENTER_RATE, returnSegment } from './head-motion.js';
 
 export function createHead(stage, reduced) {
   const base = document.querySelector('#outside');
-  const sheet = document.createElement('link'); sheet.rel = 'stylesheet'; sheet.href = './scene/head-ivory.css'; document.head.append(sheet);
-  const plate = new Image(); plate.alt = ''; plate.src = './assets/standby-head-cleanplate.png'; plate.className = 'head-cleanplate';
+  const sheet = document.createElement('link'); sheet.rel = 'stylesheet'; sheet.href = './scene/head-composited.css'; document.head.append(sheet);
   const video = document.createElement('video');
   video.className = 'head-render'; video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'auto';
-  video.src = './assets/animation/standby-head-gloss-soft-32.webm';
-  stage.replaceChildren(plate,video); stage.hidden = true;
+  video.poster = './assets/standby-outside.png'; video.src = './assets/animation/standby-outside-safari.mp4'; document.body.dataset.standbyVideoCodec='h264-composited';
+  stage.replaceChildren(video); stage.hidden = true;
   let idle = false, ready = false, disposed = false, timer, generation = 0, settle;
   function cancel() { generation++; clearTimeout(timer); settle?.(); settle = null; }
   function place() {
@@ -25,10 +24,10 @@ export function createHead(stage, reduced) {
       timer = setTimeout(play,delay);
     }
   }
-  Promise.all([plate.decode(),new Promise((resolve,reject) => {
+  new Promise((resolve,reject) => {
     video.addEventListener('loadeddata',resolve,{once:true});
     video.addEventListener('error',reject,{once:true});
-  })]).then(() => { if (!disposed) { ready = true; sync(); } }).catch(() => { stage.hidden = true; });
+  }).then(() => { if (!disposed) { ready = true; sync(); } }).catch(() => { stage.hidden = true; });
   const visibility = () => { if (document.hidden) {cancel();video.pause();} else sync(1500); };
   document.addEventListener('visibilitychange',visibility);
   // A prewarmed iframe is already loaded and does not receive a new render or

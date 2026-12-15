@@ -82,6 +82,7 @@ export class WardrobeSoundscape {
   if(this.context&&this.musicGain){const t=this.context.currentTime;this.musicGain.gain.cancelScheduledValues(t);this.musicGain.gain.setTargetAtTime(0,t,.35);if(this.musicSource){try{this.musicSource.stop(t+1.5);}catch{}}}
   document.body.dataset.audioMusic='fading';
  }
+ dispose(){this.exiting=true;this.seatToken++;this.stopEffects();try{this.musicSource?.stop()}catch{}this.context?.close().catch(()=>{});}
  tick(now){
   if(!this.analyser||now-this.lastMeter<200)return;this.lastMeter=now;this.analyser.getFloatTimeDomainData(this.meter);let energy=0;for(const sample of this.meter)energy+=sample*sample;
   document.body.dataset.audioLevel=Math.sqrt(energy/this.meter.length).toFixed(5);

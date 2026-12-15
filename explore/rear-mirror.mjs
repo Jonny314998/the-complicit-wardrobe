@@ -45,11 +45,12 @@ export function installRearMirror(source, scene, renderer, camera) {
   const capture = mirror.onBeforeRender;
   const previousPosition = new THREE.Vector3(Infinity, Infinity, Infinity);
   const previousRotation = new THREE.Quaternion();
-  let previousAspect = 0, captures = 0;
+  let previousAspect = 0, captures = 0,lastCaptureAt=-Infinity;
   mirror.onBeforeRender = function (r, s, c) {
+    const now=performance.now();if(now-lastCaptureAt<1000/30)return;
     if (c.position.distanceToSquared(previousPosition) < 1e-10 &&
         1 - Math.abs(c.quaternion.dot(previousRotation)) < 1e-10 && c.aspect === previousAspect) return;
-    capture.call(this, r, s, c);
+    capture.call(this, r, s, c);lastCaptureAt=now;
     previousPosition.copy(c.position);
     previousRotation.copy(c.quaternion);
     previousAspect = c.aspect;

@@ -6,11 +6,12 @@
   <title>布料册 · Fabric Library</title>
   <link rel="stylesheet" href="style.css">
   <script src="/the-complicit-wardrobe/shared/foley.js"></script><script src="/the-complicit-wardrobe/shared/camera.js"></script><script src="/the-complicit-wardrobe/shared/runtime.js" data-role="studio:materials"></script>
-<script src="/the-complicit-wardrobe/shared/play-instructions.js" data-role="studio:materials"></script><script src="/the-complicit-wardrobe/studio/module-context.js"></script></head>
+<script src="/the-complicit-wardrobe/shared/play-instructions.js" data-role="studio:materials"></script><script src="/the-complicit-wardrobe/studio/module-context.js"></script><script src="/the-complicit-wardrobe/shared/exhibition-lifecycle.js"></script></head>
 <body>
   <main id="fabric-stage" aria-label="布料 NFC 选择场景">
     <div id="scene-frame">
       <img id="book-image" src="assets/fabric-book-1.png" alt="打开的布料册第一页" draggable="false">
+      <div id="fabric-options" role="group" aria-label="点击布样备用选择"></div>
       <div class="vignette" aria-hidden="true"></div>
     </div>
 
@@ -22,8 +23,8 @@
     <section class="status-card" aria-live="polite" translate="no">
       <i class="nfc-symbol" aria-hidden="true"><b></b><b></b><b></b></i>
       <div>
-        <p id="status-zh">请将布料靠近感应区</p>
-        <small id="status-en">PLACE A FABRIC NEAR THE NFC READER</small>
+        <p id="status-zh">扫描实体布样标签，或点击册上的布样选择</p>
+        <small id="status-en">SCAN A PHYSICAL FABRIC TAG, OR CLICK A SWATCH IN THE BOOK</small>
       </div>
     </section>
 
@@ -38,6 +39,6 @@
       <small id="record-state-en">NOT RECORDED</small>
     </aside>
   </main>
-  <script src="main.js"></script>
+  <script type="module" src="main.js"></script>
 </body>
 </html>

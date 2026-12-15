@@ -1,10 +1,13 @@
 import {createContourGesture} from './contour-gesture.mjs?v=20261130-direct-3';
+import {createContourSettle} from './contour-settle.mjs';
 import {installWorkingPreview} from '../../working-preview.mjs';
 import * as THREE from './vendor/three.module.js';
 import {createRopeMotionProbe} from '../../rope-motion.mjs';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {prepareContourTracking} from './hand-tracker.mjs?v=20261130-direct';
+import {loadThreadSamples,validThreadSamples} from './thread-surface-cache.mjs';
 const preparedTracker=prepareContourTracking();
+const preparedSurfaceSamples=loadThreadSamples();
 
 const FRAME_W=1672, FRAME_H=941;
 const TARGET_HEIGHT=8.24;      // 原图人台约 824 px 高
@@ -22,8 +25,8 @@ function fitFrame(){
 }
 addEventListener('resize',fitFrame);fitFrame();
 
-const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});window.ExperienceLifecycle?.ownRenderer(renderer);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
 renderer.setSize(FRAME_W,FRAME_H,false);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -64,7 +67,8 @@ if(Number.isFinite(debugGestureAmount)){
 }
 
 const contourGesture=createContourGesture(gestureControl);
-Experience.onActive(active=>contourGesture.setActive(active&&!document.hidden));
+const contourSettle=createContourSettle();
+Experience.onActive(active=>{contourGesture.setActive(active&&!document.hidden);if(!active)contourSettle.reset();});
 document.addEventListener('visibilitychange',()=>contourGesture.setActive(Experience.active&&!document.hidden));
 function makeFiberTexture(){
   const fiber=document.createElement('canvas');fiber.width=96;fiber.height=8;
@@ -224,7 +228,7 @@ function createTensionSystem(target,box){
   };
 }
 
-function createContinuousThreadSystem(target,box){
+function createContinuousThreadSystem(target,box,surfaceSamples=null){
   target.updateMatrixWorld(true);
   const group=new THREE.Group();group.name='single-continuous-tailoring-thread';
   const center=box.getCenter(new THREE.Vector3());
@@ -236,6 +240,11 @@ function createContinuousThreadSystem(target,box){
   const mix=(a,b,t)=>a+(b-a)*t;
   const smooth=(value,min,max)=>THREE.MathUtils.smoothstep(value,min,max);
   const surfaceHit=(y,angle,lift=.015)=>{
+    const key=JSON.stringify([y,angle,lift]);
+    if(surfaceSamples&&Object.hasOwn(surfaceSamples,key)){
+      const hit=surfaceSamples[key];
+      return hit?{point:new THREE.Vector3().fromArray(hit.point),normal:new THREE.Vector3().fromArray(hit.normal)}:null;
+    }
     outward.set(Math.cos(angle),0,Math.sin(angle));
     origin.set(center.x+outward.x*castRadius,y,center.z+outward.z*castRadius);
     direction.copy(outward).multiplyScalar(-1);
@@ -669,38 +678,57 @@ function saveStructure(confirmation){
  const snapshot=tensionSystem.snapshot(frozenControl||gestureSmoothed);snapshot.confirmation=confirmation;
  try{
   for(const [key,limit,value] of [['mannequin-extension-structures-v1',30,snapshot],['mannequin-preferred-contours-v1',60,{recordId:snapshot.recordId,recordedAt:snapshot.recordedAt,confirmation:snapshot.confirmation,control:snapshot.control,morphology:snapshot.morphology}]]){
-   let records=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(records))records=[];records.push(value);localStorage.setItem(key,JSON.stringify(records.slice(-limit)));
+   let records;try{records=JSON.parse(localStorage.getItem(key)||'[]')}catch{records=[]}if(!Array.isArray(records))records=[];records.push(value);records=records.slice(-limit);
+   while(records.length>1&&JSON.stringify(records).length>260000)records.shift();
+   for(;;){try{localStorage.setItem(key,JSON.stringify(records));break}catch(error){if(records.length<=1)throw error;records.splice(0,Math.max(1,Math.floor(records.length/2)));}}
   }
+ }catch{document.body.dataset.archiveWarning='contour-history';}
   lastSavedRecordId=snapshot.recordId;contourGesture.markSaved();holdVisibleShape();
   dispatchEvent(new CustomEvent('mannequin-structure-captured',{detail:snapshot}));
   dispatchEvent(new CustomEvent('mannequin-preferred-contour-analyzed',{detail:snapshot}));return true;
- }catch{parent.postMessage({type:'atelier:record-error',message:'记录未保存，请检查浏览器存储空间'},location.origin);return false;}
 }
+let pendingAutoConfirmation=null,lastAutoRetry=0;
+// Keep the approved controller, exact two-second rule and held geometry. A slow
+// inference result must not hold this clock hostage inside an awaited promise.
+const captureClock=setInterval(()=>{
+ if(!Experience.active||Experience.visualsPaused||document.hidden)return;
+ const now=performance.now(),state=contourGesture.state(now);
+ if(state.phase==='inactive')pendingAutoConfirmation=null;
+ if(state.phase==='adjusting'&&pendingAutoConfirmation?.source==='hand-withdrawn')pendingAutoConfirmation=null;
+ if(state.phase==='withdrawing'&&state.remainingMs<=1880&&!geometryHeld)holdVisibleShape();
+ const confirmation=pendingAutoConfirmation||contourGesture.tick(now)||contourSettle.tick(now);
+ if(confirmation&&!geometryHeld)holdVisibleShape();
+ if(confirmation&&now-lastAutoRetry>=450){lastAutoRetry=now;pendingAutoConfirmation=saveStructure(confirmation)?null:confirmation;}
+ markGestureStatus(now);
+},40);
+addEventListener('pagehide',()=>clearInterval(captureClock),{once:true});
+window.ExperienceLifecycle?.onDispose(()=>clearInterval(captureClock));
 let lastGestureLabel='';
 function markGestureStatus(now){
  const state=contourGesture.state(now);document.body.dataset.contourGestureStatus=state.phase;
  document.body.dataset.contourControl=JSON.stringify(state.control);
+ const stillRemaining=contourSettle.remaining(now);if(stillRemaining!==null)document.body.dataset.contourStillRemainingMs=String(Math.ceil(stillRemaining));else delete document.body.dataset.contourStillRemainingMs;
  if(state.remainingMs!==null)document.body.dataset.contourSaveRemainingMs=String(Math.ceil(state.remainingMs));else delete document.body.dataset.contourSaveRemainingMs;
- const label=state.phase+Experience.language;
+ const label=state.phase+Experience.language+(document.body.dataset.contourCommit||'');
  if(label===lastGestureLabel)return;lastGestureLabel=label;
  const tip=document.querySelector('#tip');
- if(tip)tip.textContent=state.phase==='withdrawing'?Experience.t('当前轮廓已保留 · 收回手满2秒自动保存','Shape held · saving after 2 seconds without a hand'):state.phase==='saved'?Experience.t('轮廓已保存','Silhouette saved'):Experience.t('轮廓跟随手势变化 · 收回手2秒保存 · 拖动换角度','Guide the shape with your hand · withdraw for 2 seconds to save · drag to inspect');
+ if(tip)tip.textContent=state.phase==='withdrawing'?Experience.t('当前轮廓已保留 · 收回手满2秒自动保存','Shape held · saving after 2 seconds without a hand'):state.phase==='saved'?(parent!==window&&document.body.dataset.contourCommit!=='confirmed'?Experience.t('轮廓已保留 · 正在保存到工作室','Shape held · saving to the atelier'):Experience.t('轮廓已保存','Silhouette saved')):Experience.t('轮廓跟随手势变化 · 停手或收手2秒保存 · 拖动换角度','Guide the shape with your hand · hold still or withdraw for 2 seconds to save · drag to inspect');
 }
 async function startHandTracking(){
  if(!Experience.active||!navigator.mediaDevices?.getUserMedia)return;
  try{
   const landmarker=await preparedTracker;if(!landmarker)throw Error('Gesture engine unavailable');
-  const video=document.createElement('video');video.muted=true;video.playsInline=true;video.setAttribute('aria-hidden','true');video.style.display='none';document.body.appendChild(video);
+  const video=document.createElement('video');video.muted=true;video.playsInline=true;video.setAttribute('aria-hidden','true');Object.assign(video.style,{position:'fixed',width:'1px',height:'1px',left:'0',bottom:'0',opacity:'.001',pointerEvents:'none'});document.body.appendChild(video);
   video.srcObject=await window.ExperienceCamera.acquire();await video.play();
   let lastVideoTime=-1;
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
   const detect=async()=>{
-   if(!Experience.active||document.hidden){requestAnimationFrame(detect);return;}
+   if(!Experience.active||Experience.visualsPaused||document.hidden){requestAnimationFrame(detect);return;}
    const now=performance.now();
    if(video.readyState>=2&&video.currentTime!==lastVideoTime){
     lastVideoTime=video.currentTime;let detected;
     try{detected=await landmarker.detectForVideo(video,now);}catch(error){document.body.dataset.contourTrackingError=error.message;requestAnimationFrame(detect);return;}
-    if(!Experience.active||document.hidden){requestAnimationFrame(detect);return;}
+    if(!Experience.active||Experience.visualsPaused||document.hidden){requestAnimationFrame(detect);return;}
     const landmarks=detected.landmarks?.[0];
     let input=null;
     if(landmarks){
@@ -711,17 +739,18 @@ async function startHandTracking(){
      const fieldX=.5-palmCenter.x,fieldY=.5-palmCenter.y;
      input={amount:THREE.MathUtils.smoothstep(normalized,.08,.82),regionY:THREE.MathUtils.clamp(.5+.38*(-vy/vectorLength),.08,.92),side:THREE.MathUtils.clamp((.5-(finger.x+thumb.x)*.5)*1.25+(vx/vectorLength)*.34,-1,1),angle:Math.hypot(fieldX,fieldY)>.035?Math.atan2(fieldY,fieldX):gestureControl.angle};
     }
-    const result=contourGesture.observe(input,now,gestureSmoothed);
+    const observedAt=performance.now();contourSettle.observe(input,observedAt);
+    const result=contourGesture.observe(input,observedAt,gestureSmoothed);
     if(result.action==='hold')holdVisibleShape();
     if(result.moved){geometryHeld=false;frozenControl=null;Object.assign(gestureControl,result.control,{active:true,frozen:false});gestureTarget=gestureControl.amount;}
    }
-   const confirmation=contourGesture.tick(now);if(confirmation)saveStructure(confirmation);
+   // Withdrawal timing is independent of inference delivery; see captureClock below.
    markGestureStatus(now);requestAnimationFrame(detect);
   };detect();
  }catch(error){console.info('Hand tracking unavailable; retaining the current contour.',error);}
 }
 
-new GLTFLoader().load('./assets/mannequin.glb',gltf=>{
+new GLTFLoader().load('./assets/mannequin.glb',async gltf=>{
   model=gltf.scene;
   model.traverse(object=>{
     if(!object.isMesh)return;
@@ -747,7 +776,10 @@ new GLTFLoader().load('./assets/mannequin.glb',gltf=>{
   model.position.z-=center.z;
   pivot.add(model);
   model.updateMatrixWorld(true);
-  tensionSystem=createContinuousThreadSystem(model,new THREE.Box3().setFromObject(model));
+  const surfaceBox=new THREE.Box3().setFromObject(model),surfaceSamples=validThreadSamples(await preparedSurfaceSamples,surfaceBox),surfaceStarted=performance.now();
+  tensionSystem=createContinuousThreadSystem(model,surfaceBox,surfaceSamples);
+  document.body.dataset.threadSurfacePreparation=surfaceSamples?'precomputed-110':'raycast-fallback';
+  document.body.dataset.threadSurfaceMs=(performance.now()-surfaceStarted).toFixed(1);
   frame.classList.add('ready');
   loading.classList.add('done');
   renderer.render(scene,camera);document.body.dataset.ready='true';preparedTracker.then(()=>Experience.ready());
@@ -774,7 +806,7 @@ resetButton.addEventListener('click',()=>{targetRotation=0});
 
 let lastRenderAt=0;
 function render(){
-  if(!Experience.active){requestAnimationFrame(render);return;}
+  if(!Experience.active||Experience.visualsPaused){requestAnimationFrame(render);return;}
   const now=performance.now();
   currentRotation+=(targetRotation-currentRotation)*.085;
   pivot.rotation.y=currentRotation;

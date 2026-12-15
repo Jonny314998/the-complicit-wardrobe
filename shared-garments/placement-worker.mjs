@@ -1,0 +1,4 @@
+import * as THREE from '../explore/vendor/three.module.js';
+import {planPlacement} from './slots.mjs';
+self.onmessage=({data})=>{const group=new THREE.Group();try{for(const part of data.parts){const min=new THREE.Vector3().fromArray(part.min),max=new THREE.Vector3().fromArray(part.max),size=max.clone().sub(min),center=min.clone().add(max).multiplyScalar(.5),geometry=new THREE.BoxGeometry(size.x,size.y,size.z);geometry.translate(center.x,center.y,center.z);const mesh=new THREE.Mesh(geometry);mesh.matrixAutoUpdate=false;mesh.matrix.fromArray(part.matrix);group.add(mesh);}const placement=planPlacement(group,data.layout,data.records);self.postMessage({id:data.id,placement});}catch(error){self.postMessage({id:data.id,error:error.message,space:error.constructor.name==='NoWardrobeSpace'});}finally{group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});}};
+self.postMessage({ready:true});

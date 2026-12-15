@@ -15,6 +15,7 @@ const outsideReady = decodeImage(document.querySelector("#outside")).then(() => 
 const head = createHead(document.querySelector("#head-stage"), reduced);
 const insideReflection = createInsideReflection(inside, reduced);
 const sound = createSound(scene);
+window.ExperienceLifecycle?.onDispose(()=>{sound.dispose();head.dispose();insideReflection.dispose();});
 sound.start();
 Experience.onActive(value=>{if(value){if(new URLSearchParams(location.search).has('prewarm'))sound.fadeIn();else sound.unlock();}else sound.pause();});
 Promise.all([outsideReady,ready()]).then(values=>{

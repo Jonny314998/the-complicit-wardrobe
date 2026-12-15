@@ -1,4 +1,5 @@
 import {influenceStory} from './influence-story.mjs';
+import {installFinishLink} from './finish-link.mjs';
 import * as THREE from '../explore/vendor/three.module.js';
 import {createGarment} from './garment.mjs';
 import {GARMENTS_KEY} from './selection.mjs';
@@ -6,14 +7,21 @@ import {prepareSlots} from './slots.mjs';
 import {createInsertionRoute} from './insertion-route.mjs';
 import {createEdgeRoute} from './edge-route.mjs';
 import {createIdleReturn} from './idle-return.mjs';
+import {meshOBBs} from './collision.mjs';
+import {visibleLayout,retiredOriginals,displayedRecords} from './wardrobe-policy.mjs';
+import {readGarments} from './garment-store.mjs';
 const ease=t=>{t=THREE.MathUtils.clamp(t,0,1);return t*t*(3-2*t);};
 const nameKey=name=>name.replace(/[\s.]+/g,'_');
 const toBox=value=>new THREE.Box3(new THREE.Vector3().fromArray(value.min),new THREE.Vector3().fromArray(value.max));
 export async function installSharedWardrobe({scene,model,camera,renderer}){
- let records=[];try{records=JSON.parse(sessionStorage.getItem(GARMENTS_KEY)||'[]');}catch{}
+ let records=await readGarments();
  if(!records.length)return null;
+ const allRecords=records;records=displayedRecords(allRecords);
  const arrivalId=new URLSearchParams(location.search).get('sharedArrival'),current=records.find(r=>r.id===arrivalId),residents=[];
  const objects=new Map();model.traverse(o=>{if(o.isMesh)objects.set(nameKey(o.name),o);});
+ const retired=retiredOriginals(allRecords);for(const name of retired){const object=objects.get(name);if(object)object.visible=false;}
+ document.body.dataset.replacedOriginals=JSON.stringify([...retired]);
+ document.body.dataset.sharedTotalRecords=String(allRecords.length);document.body.dataset.sharedStoredCount=String(allRecords.length-records.length);
  for(const record of records){
   if(!record.placement)continue;
   const garment=await createGarment(record),root=garment.group;
@@ -32,17 +40,18 @@ export async function installSharedWardrobe({scene,model,camera,renderer}){
  if(!current){document.body.dataset.sharedGarment='resident';return null;}
  const selected=residents.find(r=>r.record.id===arrivalId);if(!selected)throw Error('Selected garment is unavailable');
  const {root}=selected,placement=current.placement,target=new THREE.Vector3().fromArray(placement.target),hanging=new THREE.Quaternion().fromArray(placement.quaternion);
- const layout=await prepareSlots(),obstacles=layout.obstacles.map(o=>({name:o.name,box:toBox(o)}));
- for(const record of records)if(record.id!==arrivalId&&record.placement)obstacles.push({name:record.id,box:toBox(record.placement.bounds)});
+ const layout=visibleLayout(await prepareSlots(),allRecords),obstacles=layout.obstacles.map(o=>({name:o.name,box:toBox(o),obb:o.obb}));
+ for(const record of records)if(record.id!==arrivalId&&record.placement)obstacles.push({name:record.id,box:toBox(record.placement.bounds),parts:record.placement.parts});
  root.position.set(0,0,0);root.quaternion.copy(hanging);root.updateMatrixWorld(true);
  const relativeBounds=new THREE.Box3().setFromObject(root);
- const route=placement.routeVariant==='edge-on'?createEdgeRoute(root,target,hanging,placement.opening,obstacles,placement.entryZ):createInsertionRoute(relativeBounds,target,placement.opening,obstacles);
+ const route=placement.routeVariant==='edge-on'?createEdgeRoute(root,target,hanging,placement.opening,obstacles,placement.entryZ,placement.pathOptions):createInsertionRoute(relativeBounds,target,placement.opening,obstacles,{...placement.pathOptions,parts:meshOBBs(root)});
  root.position.copy(target);root.quaternion.copy(hanging);
  document.body.dataset.sharedSelection=JSON.stringify({id:current.id,colour:current.colour.hex,hue:current.colour.selectedHue,family:current.base.family,base:current.base.asset,materials:current.materials.fabricId,layering:current.layering.layers,order:current.layering.order,synthetic:false});
  document.body.dataset.sharedHanging=JSON.stringify({reference:placement.reference,yawDegrees:THREE.MathUtils.radToDeg(new THREE.Euler().setFromQuaternion(hanging,'YXZ').y),bay:placement.bay,hangerMatchesReference:true});
  document.body.dataset.sharedRoute=JSON.stringify({phases:['lower-outside','translate-low','lift-to-rail','settle-hook'],variant:placement.routeVariant,loweringDistance:route.loweringDistance,minimumCabinetClearance:route.minimumClearance,waypoints:route.waypoints.map(p=>p.toArray())});
  document.body.dataset.sharedLayering=JSON.stringify(root.userData.layering);document.body.dataset.sharedRecord=current.id;document.body.dataset.sharedGarment='prepared';
- const idle=createIdleReturn({onIdle:()=>{document.body.dataset.sharedIdle='expired';parent.postMessage({type:'shared-wardrobe:idle',recordId:current.id},location.origin);}});
+ const returnToStandby=()=>{idle.stop();document.body.dataset.sharedIdle='expired';parent.postMessage({type:'shared-wardrobe:idle',recordId:current.id},location.origin);};
+ const idle=createIdleReturn({onIdle:returnToStandby});
  const activity=event=>{if(event.isTrusted&&Experience.active)idle.activity();};
  for(const type of ['pointermove','pointerdown','keydown','touchstart','wheel'])document.addEventListener(type,activity,{passive:true,capture:true});
  Experience.onActive(active=>{if(!active)idle.stop();});
@@ -73,7 +82,7 @@ export async function installSharedWardrobe({scene,model,camera,renderer}){
   document.body.dataset.sharedGarment=route.phaseAt(t);document.body.dataset.sharedHangProgress=ease((t-2.6)/6.75).toFixed(3);document.body.dataset.sharedInfluence=story.reduce.toFixed(3);
   document.body.dataset.sharedAffected=JSON.stringify(placement.effectTargets.map((name,index)=>({name,change:index===0?'enhanced':'reduced'})));
   if(now-lastShadow>120){renderer.shadowMap.needsUpdate=true;lastShadow=now;}
-  if(story.complete){finished=true;focusLight.removeFromParent();focusLight.target.removeFromParent();caption.style.opacity='0';root.position.copy(target);root.quaternion.copy(hanging);influence(1,1);document.body.dataset.sharedGarment='complete';document.body.dataset.sharedIdle='armed';idle.arm();parent.postMessage({type:'shared-wardrobe:complete',recordId:current.id},location.origin);return{done:true,walk:{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,pitch:camera.rotation.x}};}
+  if(story.complete){finished=true;focusLight.removeFromParent();focusLight.target.removeFromParent();caption.style.opacity='0';root.position.copy(target);root.quaternion.copy(hanging);influence(1,1);document.body.dataset.sharedGarment='complete';document.body.dataset.sharedIdle='armed';idle.arm();parent.postMessage({type:'shared-wardrobe:complete',recordId:current.id},location.origin);installFinishLink({onReturn:returnToStandby});return{done:true,walk:{x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,pitch:camera.rotation.x}};}
   return true;
  }
  return{tick};

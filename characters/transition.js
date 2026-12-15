@@ -4,6 +4,7 @@ const previous=document.querySelector('#previous'),next=document.querySelector('
 const PREVIEW_CLICK_TO_STUDIO=true;
 const previewDocuments=new WeakSet();
 const characterSound=new CharacterSoundscape();let audioAttached=false;
+window.ExperienceLifecycle?.onDispose(()=>characterSound.dispose());
 window.ExperienceAudio={prime:()=>characterSound.prime()};
 Experience.onActive(value=>{
  characterSound.setActive(value);
@@ -32,6 +33,7 @@ function confirmRecord(){
  try{localStorage.setItem('wardrobe.characterRecord',JSON.stringify(record));}
  catch(error){console.error('人物记录保存失败',error);return;}
  characterSound.confirm();confirmed=true;
+ previous.contentWindow.dispatchEvent(new Event('character:confirmed'));
  if(assetsReady)startTransition();
 }
 let running=false,finished=false;
@@ -67,7 +69,12 @@ requestAnimationFrame(checkReady);
 let interludeRunning=false;
 async function startTransition(){
  if(finished||running||interludeRunning)return;interludeRunning=true;
- try{await window.StitchTransition.run('03-carousel',{language:Experience.language,onReveal:performTransition});}
+ try{
+  // Confirmation is recorded on the click, but do not cover an action which
+  // has only just become visible after a delayed frame.
+  while(Experience.active&&[...previous.contentDocument.querySelectorAll('canvas[data-motion-playing]')].some(c=>c.dataset.motionPlaying==='true'))await new Promise(resolve=>setTimeout(resolve,25));
+  await window.StitchTransition.run('03-carousel',{language:Experience.language,onReveal:performTransition});
+ }
  finally{interludeRunning=false;}
 }
 function performTransition(){

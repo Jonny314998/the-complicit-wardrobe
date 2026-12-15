@@ -1,3 +1,4 @@
+import {NfcSession} from './nfc-session.mjs';
 const RECORDS_KEY='public-wardrobe-material-records-v1';
 const SESSION_KEY='public-wardrobe-material-session-v1';
 const image=document.querySelector('#book-image');
@@ -8,7 +9,17 @@ const recordState=document.querySelector('#record-state');
 const recordStateZh=document.querySelector('#record-state-zh');
 const recordStateEn=document.querySelector('#record-state-en');
 const pageButtons=[...document.querySelectorAll('[data-page]')];
-let nfcSequence=-1;
+let activeRoundId='',pendingConfirmation=null,confirmationTimer=0;
+// Public visitors use swatches. Only exhibition URLs with ?nfc=1 contact the existing local Windows bridge.
+const enabled=(()=>{try{return new URL(top.location.href).searchParams.get('nfc')==='1'}catch{return false}})();
+const nfc=enabled?new NfcSession({consume:consumePhysicalScan,onState:readerState,fetcher:async(path,{signal})=>{
+ const url=new URL(path,location.href);
+ if(url.pathname==='/api/nfc/arm')return Response.json({cursor:0,streamId:url.searchParams.get('visit'),since:nfc.since});
+ const response=await fetch('http://127.0.0.1:4294/api/nfc?after='+encodeURIComponent(url.searchParams.get('after')),{signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+ if(!response.ok)return response;
+ const payload=await response.json();return Response.json({...payload,streamId:url.searchParams.get('stream')});
+}}):{arm(){},stop(){},setActive(active){if(!active||pendingConfirmation||completed)return;document.body.dataset.nfcReader='manual';statusZh.textContent='翻页查看布料，点击布样即可选择';statusEn.textContent='TURN THE PAGES AND CLICK A SWATCH TO SELECT IT';}};
+window.ExperienceLifecycle?.onDispose(()=>{nfc.stop();clearTimeout(confirmationTimer);});
 let readerAnnounced=false;
 let pollTimer=0,pollEpoch=0,completed=false,motionStart=0,motionFrame=0;
 function fabricMotion(){
@@ -45,11 +56,18 @@ const readRecords=()=>{try{return JSON.parse(localStorage.getItem(RECORDS_KEY)||
 const sessionId=(()=>{let value=sessionStorage.getItem(SESSION_KEY);if(!value){value=crypto.randomUUID?.()||`materials-${Date.now()}`;sessionStorage.setItem(SESSION_KEY,value)}return value})();
 let currentPage=1;
 let completionTimer=0;
+const optionHost=document.querySelector('#fabric-options'),fabricButtons=fabrics.map(fabric=>{
+ const button=document.createElement('button');button.type='button';button.className='fabric-option';button.dataset.fabric=fabric.id;
+ const [x,y,w,h]=fabric.rect;button.style.cssText=`left:${x}%;top:${y}%;width:${w}%;height:${h}%`;button.innerHTML=`<span>${fabric.id.slice(-2)}</span>`;
+ button.addEventListener('click',()=>scan(fabric.id,{source:'manual-fallback'}));optionHost.append(button);return button;
+});
+function syncOptions(){for(const [index,button] of fabricButtons.entries()){button.hidden=fabrics[index].page!==currentPage;button.disabled=completed||!!pendingConfirmation;button.setAttribute('aria-pressed',String(document.body.dataset.selectedFabric===fabrics[index].id));}}
 
 function setPage(page,{quiet=false}={}){
   if(![1,2,3].includes(page))return;
   if(page!==currentPage)fabricMotion();
   currentPage=page;
+  syncOptions();
   document.body.dataset.materialPage=String(page);
   image.classList.add('changing');
   const next=`assets/fabric-book-${page}.png`;
@@ -63,21 +81,21 @@ function setPage(page,{quiet=false}={}){
 
 function recordSelection(fabric,scannedTag,source='nfc',metadata={}){
   const record={
-    schemaVersion:1,module:'materials',sessionId,
+    schemaVersion:1,recordId:metadata.sequence?'nfc-'+metadata.streamId+'-'+metadata.sequence:crypto.randomUUID(),roundId:activeRoundId,module:'materials',sessionId,
     selectedAt:new Date().toISOString(),fabricId:fabric.id,
     tagId:scannedTag,page:fabric.page,position:fabric.position,source,
     ...(metadata.uid?{uid:metadata.uid}:{}),
     ...(metadata.fabricName?{fabricName:metadata.fabricName,chipId:metadata.chipId}:{}),
   };
   const records=readRecords();records.push(record);
-  localStorage.setItem(RECORDS_KEY,JSON.stringify(records.slice(-500)));
+  try{localStorage.setItem(RECORDS_KEY,JSON.stringify(records.slice(-500)));}catch{document.body.dataset.archiveWarning='material-history';}
   document.body.dataset.materialSelection=JSON.stringify(record);
   dispatchEvent(new CustomEvent('materials:recorded',{detail:record}));
   return record;
 }
 
 function scan(tagId,{source='nfc',metadata={}}={}){
-  if(!Experience.active||completed)return null;
+  if(!Experience.active||completed||pendingConfirmation)return null;
   const tag=normalize(tagId);
   const fabric=fabrics.find(item=>normalize(item.tagId)===tag||normalize(item.id)===tag);
   if(!fabric){statusCard.classList.remove('recorded');statusZh.textContent='未识别的布料标签';statusEn.textContent=`UNKNOWN FABRIC TAG · ${tag||'NO ID'}`;return null}
@@ -92,12 +110,9 @@ function scan(tagId,{source='nfc',metadata={}}={}){
   statusCard.classList.add('recorded');
   statusZh.textContent=`已记录布料 ${fabric.id.slice(-2)}`;
   statusEn.textContent=`FABRIC ${fabric.id.slice(-2)} RECORDED · PAGE ${fabric.page}`;
-  completionTimer=setTimeout(()=>{
-    if(!Experience.active||completed)return;completed=true;
-    if(parent!==window)parent.postMessage({type:'atelier:completed',module:'materials',selection:record},location.origin);
-    statusCard.classList.remove('recorded');
-  },1100);
-  return record;
+  if(parent===window){completed=true;document.body.dataset.materialAcknowledged=record.recordId;}
+  else{pendingConfirmation={requestId:record.recordId,roundId:activeRoundId,selection:record};document.body.dataset.materialCommit='pending';recordStateZh.textContent='正在保存';recordStateEn.textContent='SAVING';statusZh.textContent=`正在保存布料 ${fabric.id.slice(-2)}`;statusEn.textContent=`SAVING FABRIC ${fabric.id.slice(-2)}`;sendConfirmation();}
+  document.body.dataset.selectedFabric=fabric.id;syncOptions();return record;
 }
 
 pageButtons.forEach(button=>button.addEventListener('click',()=>setPage(Number(button.dataset.page))));
@@ -113,39 +128,41 @@ addEventListener('keydown',event=>{
 addEventListener('nfc-scan',event=>scan(event.detail?.uid||event.detail?.tagId));
 addEventListener('message',event=>{if(event.origin===location.origin&&(event.source===parent||event.source===window)&&event.data?.type==='nfc-scan')scan(event.data.uid||event.data.tagId)});
 
-async function pollPhysicalReader(epoch){
-  if(!Experience.active||completed||epoch!==pollEpoch)return;
-  try{
-    const response=await fetch(`${location.hostname.endsWith('.github.io')?'http://127.0.0.1:4294':''}/api/nfc?after=${nfcSequence}`,{cache:'no-store'});
-    if(!response.ok)throw Error(`NFC bridge ${response.status}`);
-    const payload=await response.json();
-    if(!Experience.active||completed||epoch!==pollEpoch)return;
-    document.body.dataset.nfcReader=payload.reader;
-    // Each activation starts at the current sequence. Scans made in another
-    // stage or during preloading must never become a visitor's selection.
-    if(nfcSequence<0)nfcSequence=payload.sequence;
-    if(payload.reader==='ready'&&!readerAnnounced){
-      readerAnnounced=true;
-      statusZh.textContent='读卡器已连接：请从实体布料册取出布样，扫描识别码标签';
-      statusEn.textContent='READER READY · TAKE A SAMPLE FROM THE PHYSICAL BOOK AND SCAN ITS TAG';
-    }
-    if(payload.reader!=='ready'&&readerAnnounced){
-      readerAnnounced=false;statusZh.textContent='正在连接读卡器；请先翻开现场实体布料册选择布样';statusEn.textContent='CONNECTING READER · CHOOSE A SAMPLE FROM THE PHYSICAL FABRIC BOOK';
-    }
-    for(const event of payload.events||[]){
-      if(event.sequence<=nfcSequence)continue;
-      nfcSequence=event.sequence;
-      const eventAge=Date.now()-Date.parse(event.scannedAt||0);
-      if(eventAge<2200){
-        if(event.known)scan(`FABRIC-${String(event.fabricId).padStart(2,'0')}`,{source:'physical-nfc',metadata:event});
-        else scan(event.uid,{source:'physical-nfc'});
-      }
-    }
-  }catch{
-    if(!Experience.active||epoch!==pollEpoch)return;
-    if(!readerAnnounced){statusZh.textContent='正在连接 NFC 读卡器';statusEn.textContent='CONNECTING TO NFC READER';}
-  }finally{if(Experience.active&&!completed&&epoch===pollEpoch)pollTimer=setTimeout(()=>pollPhysicalReader(epoch),320)}
+function sendConfirmation(){
+ clearTimeout(confirmationTimer);if(!pendingConfirmation||!Experience.active)return;
+ parent.postMessage({type:'atelier:materials-confirm',module:'materials',...pendingConfirmation},location.origin);
+ confirmationTimer=setTimeout(sendConfirmation,900);
 }
+function readerState(payload){
+ document.body.dataset.nfcReader=payload.reader;
+ if(payload.lastEvent){document.body.dataset.nfcLastUid=payload.lastEvent.uid;document.body.dataset.nfcLastKnown=String(payload.lastEvent.known);}
+ if(payload.lastError||payload.error)document.body.dataset.nfcLastError=payload.lastError||payload.error;else delete document.body.dataset.nfcLastError;
+ if(pendingConfirmation||completed)return;
+ if(payload.reader==='ready'&&!readerAnnounced){readerAnnounced=true;statusZh.textContent='请扫描实体布样标签；也可点击册上布样备用选择';statusEn.textContent='SCAN A PHYSICAL FABRIC TAG, OR CLICK A SWATCH AS BACKUP';}
+ if(payload.reader!=='ready'){readerAnnounced=false;statusZh.textContent='读卡器连接中，可直接点击册上布样选择';statusEn.textContent='READER CONNECTING · YOU CAN CLICK A SWATCH IN THE BOOK';}
+ if(payload.lastError?.startsWith('UID_READ_FAILED')){statusZh.textContent='检测到卡片，但未读出识别码，请移开布样后重新贴近';statusEn.textContent='CARD DETECTED · REMOVE THE SAMPLE AND SCAN AGAIN';}
+}
+function consumePhysicalScan(event){
+ if(pendingConfirmation||completed)return false;
+ document.body.dataset.nfcLastUid=event.uid;document.body.dataset.nfcLastKnown=String(event.known);
+ if(!event.known){statusZh.textContent='已读到标签，但未匹配布料：'+event.uid;statusEn.textContent='UNMAPPED FABRIC TAG · '+event.uid;document.body.dataset.nfcUnmappedUid=event.uid;return true;}
+ const id=Number(String(event.fabricId).match(/\d+$/)?.[0]);
+ if(!Number.isInteger(id)||id<1||id>15){statusZh.textContent='布料映射编号无效，请检查读卡器诊断';statusEn.textContent='INVALID FABRIC MAPPING · CHECK NFC DIAGNOSTICS';return true;}
+ return !!scan('FABRIC-'+String(id).padStart(2,'0'),{source:'physical-nfc',metadata:event});
+}
+addEventListener('message',event=>{
+ if(event.origin!==location.origin||event.source!==parent)return;
+ const data=event.data;
+ if(data?.type==='atelier:materials-arm'){
+  activeRoundId=data.roundId||'';pendingConfirmation=null;completed=false;delete document.body.dataset.selectedFabric;syncOptions();clearTimeout(confirmationTimer);nfc.arm(data.since);
+ }
+ if(data?.type!=='atelier:materials-ack'||!pendingConfirmation||data.requestId!==pendingConfirmation.requestId)return;
+ clearTimeout(confirmationTimer);
+ if(!data.accepted){document.body.dataset.materialCommit='failed';statusZh.textContent='工作室未保存：'+(data.message||'请重新选择');statusEn.textContent='ATELIER SAVE FAILED · PLEASE CHOOSE AGAIN';pendingConfirmation=null;syncOptions();return;}
+ document.body.dataset.materialAcknowledged=data.requestId;document.body.dataset.materialCommit='confirmed';completed=true;pendingConfirmation=null;nfc.stop();
+ recordStateZh.textContent='已记录';recordStateEn.textContent='RECORDED';statusZh.textContent='布料已保存到本轮工作室';statusEn.textContent='FABRIC SAVED TO THIS ATELIER ROUND';
+ syncOptions();
+});
 
 globalThis.fabricNfc={
   fabrics:Object.freeze(fabrics.map(item=>({...item}))),scan,
@@ -159,15 +176,17 @@ function localize(){
   document.querySelector('.page-indicator').setAttribute('aria-label',Experience.t('布料册页面','Fabric book pages'));
   pageButtons.forEach((button,index)=>button.setAttribute('aria-label',Experience.t(`${['第一','第二','第三'][index]}页`,`Page ${index+1}`)));
   image.alt=Experience.t(`打开的布料册第${['一','二','三'][currentPage-1]}页`,`Open fabric book, page ${currentPage}`);
+  optionHost.setAttribute('aria-label',Experience.t('点击布样备用选择','Click a fabric swatch as backup'));fabricButtons.forEach((button,index)=>button.setAttribute('aria-label',Experience.t(`选择布料 ${fabrics[index].id.slice(-2)}（点击备用）`,`Choose fabric ${fabrics[index].id.slice(-2)} (click backup)`)));
 }
 addEventListener('experience:language',localize);localize();
 Experience.onActive(active=>{
   pollEpoch++;clearTimeout(pollTimer);clearTimeout(completionTimer);cancelAnimationFrame(motionFrame);
-  if(active){nfcSequence=-1;pollPhysicalReader(pollEpoch);}
+  clearTimeout(confirmationTimer);
+  if(active){completed=false;readerAnnounced=false;nfc.setActive(true);if(pendingConfirmation)sendConfirmation();}else nfc.stop();
 });
-addEventListener('pagehide',()=>{pollEpoch++;clearTimeout(pollTimer);clearTimeout(completionTimer);cancelAnimationFrame(motionFrame);},{once:true});
+addEventListener('pagehide',()=>{nfc.stop();clearTimeout(confirmationTimer);pollEpoch++;clearTimeout(pollTimer);clearTimeout(completionTimer);cancelAnimationFrame(motionFrame);},{once:true});
 Promise.all([1,2,3].map(page=>new Promise((resolve,reject)=>{
   const preload=new Image();preload.onload=()=>preload.decode().then(resolve,reject);preload.onerror=reject;preload.src=`assets/fabric-book-${page}.png`;
 }))).then(()=>Experience.ready()).catch(()=>{document.body.dataset.prepareError='fabric-images';statusZh.textContent='布料册载入失败，请刷新';statusEn.textContent='FABRIC BOOK COULD NOT LOAD · PLEASE REFRESH';});
 
-addEventListener('atelier:context',event=>{const previous=event.detail.selections?.materials;if(!previous?.fabricId)return;const fabric=fabrics.find(item=>item.id===previous.fabricId);if(fabric){setPage(fabric.page,{quiet:true});document.body.dataset.previousFabric=previous.fabricId;recordStateZh.textContent='上次选择 '+previous.fabricId.slice(-2)+' · 可重新扫描';recordStateEn.textContent='PREVIOUS '+previous.fabricId+' · SCAN AGAIN TO CHANGE'}});
+addEventListener('atelier:context',event=>{activeRoundId=event.detail.roundId||activeRoundId;const previous=event.detail.selections?.materials;if(!previous?.fabricId)return;const fabric=fabrics.find(item=>item.id===previous.fabricId);if(fabric){setPage(fabric.page,{quiet:true});document.body.dataset.previousFabric=previous.fabricId;recordStateZh.textContent='上次选择 '+previous.fabricId.slice(-2)+' · 可重新选择';recordStateEn.textContent='PREVIOUS '+previous.fabricId+' · SELECT AGAIN TO CHANGE'}});

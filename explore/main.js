@@ -1,15 +1,20 @@
+import {prepareTabletopReflection} from './reflection-cache.mjs';
+import {createScenePreparation} from './scene-preparation.mjs';
 import {installCollectiveCaption} from '../shared-garments/collective-caption.mjs';
 import {installSharedWardrobe} from "../shared-garments/wardrobe-live.mjs";
+import {syncWardrobeLayout} from '../shared-garments/slots.mjs';
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { findPath } from './navigation.mjs';
 import { WalkingGait } from './walking-gait.mjs';
 import { WardrobeSoundscape } from './soundscape.mjs';
 import { installRearMirror } from './rear-mirror.mjs';
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
+const preparation=createScenePreparation();
+const tabletopReflection=prepareTabletopReflection();
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});window.ExperienceLifecycle?.ownRenderer(renderer);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2048/innerWidth,1152/innerHeight));renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#17110d');scene.fog=new THREE.Fog('#38291e',18,31);
 const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.12,38);camera.rotation.order='YXZ';camera.position.set(0,1.77,2.7);camera.rotation.x=-.065;
@@ -89,8 +94,10 @@ function updateMarkers(){
 }
 sofaMarker.addEventListener('click',()=>beginSeat());curtainMarker.addEventListener('click',requestNextStage);
 new GLTFLoader().load('./assets/wardrobe-clean.glb',async g=>{
- model=g.scene;scene.add(model);model.updateMatrixWorld(true);
- model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=/Continuous.stone.floor|console|Back.wall|ceiling/i.test(o.name);
+ try{
+ model=g.scene;scene.add(model);renderer.shadowMap.needsUpdate=true;model.updateMatrixWorld(true);
+ const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
+ for(const o of meshes){await preparation.yieldIfNeeded();o.castShadow=true;o.receiveShadow=/Continuous.stone.floor|console|Back.wall|ceiling/i.test(o.name);
   if(/Plaster.ceiling/i.test(o.name))o.castShadow=false;
   const materials=Array.isArray(o.material)?o.material:[o.material];for(const mat of materials){mat.envMapIntensity=.24;if(mat.map)mat.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());mat.side=THREE.DoubleSide;mat.normalMap=null;}
   if(/Rear.folded.wool.stack/i.test(o.name)){
@@ -125,7 +132,8 @@ new GLTFLoader().load('./assets/wardrobe-clean.glb',async g=>{
   if(/Tufted|Burgundy.coffee|console.*tabletop|console.*cabinet.body|Rear.dress/.test(o.name)){
    const box=new THREE.Box3().setFromObject(o);if(box.max.y>.4&&box.min.y<1.8)obstacles.push(box);
   }
- });
+ }
+ await preparation.checkpoint('mesh-preparation');
  const variations=[[/RIGHT.bay3.original7/,/LEFT.bay3.original8/,'grey-cardigan'],[/RIGHT.bay4.original7/,/LEFT.bay2.original6/,'ivory-shirt']];
  const replaced=[];
  for(const [targetPattern,sourcePattern,kind] of variations){
@@ -140,6 +148,7 @@ new GLTFLoader().load('./assets/wardrobe-clean.glb',async g=>{
  document.body.dataset.rightClothing=replaced.join(',');
  const shelves=[];model.traverse(o=>{if(o.isMesh&&/Wardrobe.bay/i.test(o.name))shelves.push(o);});
  for(const boots of bootMeshes){
+  await preparation.checkpoint('boot-placement');
   boots.position.x-=.12;boots.position.z+=.35;model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(boots),center=bounds.getCenter(new THREE.Vector3());
   const downRay=new THREE.Raycaster(new THREE.Vector3(center.x,.9,center.z),new THREE.Vector3(0,-1,0),0,1);
@@ -153,21 +162,28 @@ new GLTFLoader().load('./assets/wardrobe-clean.glb',async g=>{
  const curtainBounds=new THREE.Box3();for(const curtain of curtains)curtainBounds.union(new THREE.Box3().setFromObject(curtain));
  curtainAnchor.set(curtainBounds.min.x+(curtainBounds.max.x-curtainBounds.min.x)*.73,1.42,curtainBounds.max.z+.045);
  // Preserve the tabletop capture; the rear glass uses a sharp, view-dependent plane.
- renderer.render(scene,camera);renderer.shadowMap.autoUpdate=false;
+ await preparation.prepareRenderer(renderer,scene,camera);
+ renderer.render(scene,camera);await preparation.checkpoint('first-room-draw');renderer.shadowMap.autoUpdate=false;
  for(const mirror of mirrors)mirror.visible=false;
  for(const mirror of mirrors){
+  await preparation.checkpoint('mirror-preparation');
   if(/Rear.mirror.planar/i.test(mirror.name))continue;
   const center=new THREE.Box3().setFromObject(mirror).getCenter(new THREE.Vector3());center.z+=.045;
-  const rt=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType});const cube=new THREE.CubeCamera(.025,40,rt);cube.position.copy(center);scene.add(cube);cube.update(renderer,scene);scene.remove(cube);
-  const gen=new THREE.PMREMGenerator(renderer);const captured=gen.fromCubemap(rt.texture);mirror.material=mirror.material.clone();mirror.material.envMap=captured.texture;mirror.material.envMapIntensity=1.0;mirror.material.metalness=1;mirror.material.roughness=.025;mirror.material.needsUpdate=true;gen.dispose();rt.dispose();
+  const cached=await tabletopReflection;
+  if(cached){mirror.material=mirror.material.clone();mirror.material.envMap=cached;mirror.material.envMapIntensity=1.0;mirror.material.metalness=1;mirror.material.roughness=.025;mirror.material.needsUpdate=true;document.body.dataset.tabletopReflection='lossless-cache';}
+  else{const rt=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType});const cube=new THREE.CubeCamera(.025,40,rt);cube.position.copy(center);scene.add(cube);cube.update(renderer,scene);scene.remove(cube);
+  const gen=new THREE.PMREMGenerator(renderer);const captured=gen.fromCubemap(rt.texture);mirror.material=mirror.material.clone();mirror.material.envMap=captured.texture;mirror.material.envMapIntensity=1.0;mirror.material.metalness=1;mirror.material.roughness=.025;mirror.material.needsUpdate=true;gen.dispose();rt.dispose();document.body.dataset.tabletopReflection='live-fallback';}
  }
  for(const mirror of mirrors)mirror.visible=true;
  const rearMirror=mirrors.find(o=>/Rear.mirror.planar/i.test(o.name));
  if(rearMirror)installRearMirror(rearMirror,scene,renderer,camera);
- sharedWardrobe=await installSharedWardrobe({scene,model,camera,renderer});
- ready=true;loadedAt=performance.now();document.body.dataset.ready='true';document.body.dataset.mode='walk';document.body.dataset.surface='original-uv-welded';document.body.dataset.version='integrated-explore-v11';
- renderer.render(scene,camera);Experience.ready();
-},undefined,error=>{document.body.dataset.error='model';console.error(error);});
+ await preparation.checkpoint('mirrors-complete');
+ await syncWardrobeLayout(model);await preparation.checkpoint('wardrobe-layout');sharedWardrobe=await installSharedWardrobe({scene,model,camera,renderer});
+ await preparation.prepareRenderer(renderer,scene,camera);
+ renderer.shadowMap.needsUpdate=true;ready=true;loadedAt=performance.now();document.body.dataset.ready='true';document.body.dataset.mode='walk';document.body.dataset.surface='original-uv-welded';document.body.dataset.version='integrated-explore-v11';
+ renderer.render(scene,camera);await preparation.checkpoint('scene-ready');Experience.ready();
+ }catch(error){document.body.dataset.error=error.message;parent.postMessage({type:'experience:error'},location.origin);console.error(error);}
+},undefined,error=>{document.body.dataset.error='model';parent.postMessage({type:'experience:error'},location.origin);console.error(error);});
 const el=renderer.domElement;
 el.addEventListener('pointermove',e=>{pointerPresent=true;lastInput=performance.now();pointer.set(e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1);
  if(down){
@@ -203,10 +219,10 @@ addEventListener('keydown',e=>{if(mode==='next'||exiting)return;if(['ArrowUp','A
 addEventListener('keyup',e=>keys.delete(e.key));
 el.addEventListener('dblclick',()=>{if(mode==='sitting'&&!transition)beginSeat();});
 el.addEventListener('wheel',e=>{e.preventDefault();},{passive:false});
-let last=performance.now(),seatYaw=0,seatPitch=0,fps=60,qualityChecked=false;
-function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=Math.min(rawDt,.045);fps=THREE.MathUtils.lerp(fps,1/Math.max(rawDt,.001),.025);last=now;if(!ready){renderer.render(scene,camera);return;}
+let lastDrawAt=0;let last=performance.now(),seatYaw=0,seatPitch=0,fps=60,qualityChecked=false;
+function frame(now){requestAnimationFrame(frame);if(now-lastDrawAt<15)return;lastDrawAt=now;if(Experience.visualsPaused){last=now;return;}const rawDt=(now-last)/1000,dt=Math.min(rawDt,.045);fps=THREE.MathUtils.lerp(fps,1/Math.max(rawDt,.001),.025);last=now;if(!ready)return;
  if(mode==='next'||!Experience.active)return;
- if(sharedWardrobe){const result=sharedWardrobe.tick(now);if(result?.done){Object.assign(walk,result.walk);sharedWardrobe=null;curtainMarker.style.display='none';}else if(result){sofaMarker.hidden=true;curtainMarker.hidden=true;renderer.render(scene,camera);return;}}
+ if(sharedWardrobe){renderer.shadowMap.needsUpdate=true;const result=sharedWardrobe.tick(now);if(result?.done){Object.assign(walk,result.walk);sharedWardrobe=null;curtainMarker.style.display='none';}else if(result){sofaMarker.hidden=true;curtainMarker.hidden=true;renderer.render(scene,camera);return;}}
 
  if(mode!=='walk'||transition)soundscape.stopFootsteps();
  if(!qualityChecked&&now-loadedAt>8000){qualityChecked=true;if(fps<27)renderer.setPixelRatio(1);}
@@ -249,4 +265,6 @@ function frame(now){requestAnimationFrame(frame);const rawDt=(now-last)/1000,dt=
  soundscape.tick(now);
  renderer.render(scene,camera);
 }
-requestAnimationFrame(frame);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+requestAnimationFrame(frame);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,2048/innerWidth,1152/innerHeight));renderer.setSize(innerWidth,innerHeight);});
+
+window.ExperienceLifecycle?.onDispose(()=>soundscape.dispose());

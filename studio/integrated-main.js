@@ -5,10 +5,11 @@ import {StudioSoundscape} from './soundscape.mjs';
 const studioSound=new StudioSoundscape();
 window.ExperienceAudio={prime:()=>studioSound.prime()};
 addEventListener('pagehide',()=>studioSound.dispose(),{once:true});
+window.ExperienceLifecycle?.onDispose(()=>studioSound.dispose());
 for(const type of ['pointerdown','keydown'])document.addEventListener(type,event=>{if(event.isTrusted&&Experience.active)studioSound.prime();},{capture:true,passive:true});
 const panel=document.querySelector('#detail'),room=document.querySelector('#room'),notice=document.querySelector('#notice');
 const modules=['layering','colour','materials','silhouette'],pool=new Map(),prepared=new Set(),used=new Set();
-let requested=null;
+let requested=null;const materialReceipts=new Map();
 let current=null,frame=null,returning=false,noticeTimer;
 const round=parent===window?AtelierRound.begin():AtelierRound.ensure(),roundId=round.id;
 const names={layering:['层叠特写','Layering Study'],colour:['色彩转盘特写','Colour Wheel Study'],materials:['材料特写','Material Study'],silhouette:['轮廓特写','Silhouette Study']};
@@ -42,9 +43,10 @@ function activateStudy(iframe,value){
 }
 async function openModule(name){
  if(current||!Experience.active)return;
- if(used.has(name)){requested=name;used.delete(name);prepared.delete(name);pool.get(name)?.remove();warm(name);return;}
+ if(used.has(name)){requested=name;used.delete(name);prepared.delete(name);pool.get(name)?.contentWindow.ExperienceLifecycle?.dispose();pool.get(name)?.remove();warm(name);return;}
  if(!prepared.has(name)){say(Experience.t('场景准备未完成，请稍候再试。','The scene is still preparing. Please try again shortly.'));return;}
  current=name;frame=pool.get(name);returning=false;room.inert=true;
+ if(name==='materials')frame.contentWindow.postMessage({type:'atelier:materials-arm',roundId,since:Date.now()},location.origin);
  const text={layering:'05-layering',colour:'06-colour',silhouette:'07-silhouette',materials:'08-material'}[name];
  await window.StitchTransition.run(text,{language:Experience.language,onReveal:()=>{
  panel.inert=false;save.hidden=name==='layering'||name==='materials';
@@ -81,13 +83,21 @@ window.addEventListener('message',event=>{
  if(event.data?.type==='atelier:audio-motion'&&event.data.module===current){studioSound.motionSample(current,event.data);return;}
  if(event.data?.type==='atelier:audio-mute'&&event.data.module===current){studioSound.muted=!studioSound.muted;studioSound.setMaster(.82,.18);return;}
  if(event.data?.type==='atelier:record-error'){say(event.data.message);return;}
- if(event.data?.type!=='atelier:completed'||event.data.module!==current||!Experience.active||roundId!==AtelierRound.id)return;
+ const materialCommit=event.data?.type==='atelier:materials-confirm'&&current==='materials';
+ const contourCommit=event.data?.type==='atelier:completed'&&current==='silhouette'&&event.data.requestId;
+ if((!materialCommit&&event.data?.type!=='atelier:completed')||event.data.module!==current||!Experience.active)return;
+ const receipt=event.data.requestId;
+ const acknowledge=(accepted,message='')=>{if(materialCommit||contourCommit)event.source.postMessage({type:materialCommit?'atelier:materials-ack':'atelier:contour-ack',requestId:receipt,accepted,message},location.origin);};
+ if(roundId!==AtelierRound.id||(materialCommit&&event.data.roundId!==roundId)){acknowledge(false,'本轮已结束');return;}
+ if((materialCommit||contourCommit)&&materialReceipts.has(receipt)){acknowledge(true);return;}
  studioSound.confirm();
  try{
   const record=AtelierRound.confirm(current,event.data.selection,roundId);
-  const history=JSON.parse(localStorage.getItem('atelier-history-v1')||'[]');history.push(record);
-  localStorage.setItem('atelier-history-v1',JSON.stringify(history.slice(-100)));sync();setTimeout(returnToRoom,500);
- }catch{say(Experience.t('记录未能保存，请检查浏览器存储空间','Unable to save. Please check browser storage.'));}
+  try{const history=JSON.parse(localStorage.getItem('atelier-history-v1')||'[]');history.push(record);localStorage.setItem('atelier-history-v1',JSON.stringify(history.slice(-100)));}catch{document.body.dataset.historyWarning='archive-storage';}
+  sync();if(materialCommit||contourCommit){materialReceipts.set(receipt,record);if(materialCommit)document.body.dataset.materialSaved=JSON.stringify(record);acknowledge(true);}
+  setTimeout(returnToRoom,materialCommit?1100:500);
+ }catch{acknowledge(false,Experience.t('浏览器存储空间不足','Browser storage unavailable'));say(Experience.t('记录未能保存，请检查浏览器存储空间','Unable to save. Please check browser storage.'));}
+
 });
 Experience.onActive(value=>{studioSound.setActive(value);if(frame)frame.contentWindow.postMessage({type:'experience:active',active:value&&!returning},location.origin);});
 for(const name of modules)warm(name);
