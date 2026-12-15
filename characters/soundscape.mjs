@@ -194,7 +194,7 @@ export class CharacterSoundscape {
   swingPose(assembly){
     const now=performance.now(),angle=Number(assembly.dataset.angle),last=this.swingSample;
     this.swingSample={angle,at:now};
-    if(!last||!this.active||this.phase!=='gallery'||this.context?.state!=='running'||document.hidden)return;
+    if(!last||!this.active||!this.ready||this.phase!=='gallery'||this.context?.state!=='running'||document.hidden)return;
     const dt=(now-last.at)/1000,speed=dt>0&&dt<.25?Math.abs(angle-last.angle)/dt:0;
     if(speed<.03)return;
     if(!this.swingVoice)this.swingVoice=this.loop('swing',MIX.swing,-.40,1);
