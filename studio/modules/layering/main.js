@@ -5,6 +5,21 @@ import {prepareHandTracking} from '/the-complicit-wardrobe/shared/hand-tracking.
 const preparedTracker=prepareHandTracking(.42);
 const withdrawal=createWithdrawalConfirmation();
 let completing=false,restacked=false;
+// Preserve the fresh-frame withdrawal rule. If the camera stalls, give the
+// visitor a way to confirm the current order without guessing their gesture.
+let lastSample=0,lastLiveFeed=0;
+addEventListener('layering:intro-complete',()=>{
+  lastLiveFeed=performance.now();
+  const watch=setInterval(()=>{
+    if(completing||!Experience.active){clearInterval(watch);return;}
+    if(document.hidden||Experience.visualsPaused){lastLiveFeed=performance.now();return;}
+    if(performance.now()-lastLiveFeed>=5000){
+      clearInterval(watch);
+      parent.postMessage({type:'atelier:layering-stalled'},location.origin);
+    }
+  },500);
+  window.ExperienceLifecycle?.onDispose(()=>clearInterval(watch));
+},{once:true});
 const FRAME_W=2048,FRAME_H=1152;
 const viewport=document.querySelector('#viewport');
 const frame=document.querySelector('#frame');
@@ -83,8 +98,12 @@ function visibleOrder(){return order.filter(id=>!removed.has(id))}
 function rankOf(id){return visibleOrder().indexOf(id)}
 function bringToFront(id){order=order.filter(value=>value!==id);order.push(id);persistOrder()}
 function sendToBack(id){order=order.filter(value=>value!==id);order.unshift(id);persistOrder()}
-function persistOrder(){localStorage.setItem(storageKey,JSON.stringify(order));render()}
-function persistRemoved(){localStorage.setItem(removedStorageKey,JSON.stringify([...removed]));render()}
+function persistLayerPreference(key,value){
+  try{localStorage.setItem(key,JSON.stringify(value))}catch{document.body.dataset.historyWarning='archive-storage'}
+  render();
+}
+function persistOrder(){persistLayerPreference(storageKey,order)}
+function persistRemoved(){persistLayerPreference(removedStorageKey,[...removed])}
 function removeLayer(id,side){
   if(visibleOrder().length<=1)return false;
   removed.add(id);nodes.get(id).removeSide=side||1;persistRemoved();return true;
@@ -192,7 +211,10 @@ async function startHandTracking(){
         lastVideoTime=video.currentTime;
         let result;try{result=await landmarker.detectForVideo(video,performance.now())}catch(error){document.body.dataset.handTrackingError=error.message;requestAnimationFrame(loop);return;}if(!Experience.active||Experience.visualsPaused){requestAnimationFrame(loop);return;}
         const hand=result.landmarks?.[0];
-        const withdrawn=withdrawal.observe(!!hand,performance.now());
+        const sampleTime=performance.now();
+        if(lastSample&&sampleTime-lastSample<=500)lastLiveFeed=sampleTime;
+        lastSample=sampleTime;
+        const withdrawn=withdrawal.observe(!!hand,sampleTime);
         if(hand){
           handSeenAt=performance.now();
           const palm=Math.max(distance(hand[0],hand[9]),.035);
@@ -292,7 +314,10 @@ addEventListener('resize',resize);
 status.textContent='张开手掌展开 · 捏合抓取 · 收回手确认 / OPEN · PINCH · WITHDRAW TO CONFIRM';
 resize();render();requestAnimationFrame(animate);
 Experience.whenActive(()=>{if(!previewFan)setTimeout(startHandTracking,350);});
-Promise.all([...document.images].map(image=>image.decode()).concat(preparedTracker)).then(()=>Experience.ready());
+Promise.all([...document.images].map(image=>image.decode()).concat(preparedTracker)).then(values=>{
+  if(!values.at(-1))throw Error('Gesture engine unavailable');
+  Experience.ready();
+}).catch(()=>parent.postMessage({type:'experience:error',reason:'layering'},location.origin));
 
 
 const linkedPreview=installWorkingPreview({kind:'layering',getLayers:()=>layeringFromSelection({final:dataState()})});

@@ -20,7 +20,8 @@
     <button id="reset" type="button">复位视角 / Reset view</button>
   </main>
   <script>
-    import('./main-morphology-recording.js?v=20261130-direct-follow-3').catch(error=>{
+    import('./main-morphology-recording.js?v=curtain17b').catch(error=>{
+      parent.postMessage({type:'experience:error',reason:'silhouette'},location.origin);
       console.error(error);
       const status=document.querySelector('#loading span');
       if(status)status.textContent=`模型脚本错误 / Model script error: ${error.message}`;

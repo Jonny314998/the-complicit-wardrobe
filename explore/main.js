@@ -10,6 +10,7 @@ import { WalkingGait } from './walking-gait.mjs';
 import { WardrobeSoundscape } from './soundscape.mjs';
 import { installRearMirror } from './rear-mirror.mjs';
 const preparation=createScenePreparation();
+const isReturnVisit=new URLSearchParams(location.search).has('sharedArrival');
 const tabletopReflection=prepareTabletopReflection();
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});window.ExperienceLifecycle?.ownRenderer(renderer);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2048/innerWidth,1152/innerHeight));renderer.setSize(innerWidth,innerHeight);
@@ -32,7 +33,7 @@ let sharedWardrobe=null;
 let ready=false,mode='walk',model,sofas=[],curtains=[],rugs=[],obstacles=[],mirrors=[],bootMeshes=[],savedWalk=null,transition=null,loadedAt=0;
 const pointer=new THREE.Vector2(),velocity=new THREE.Vector2(),ray=new THREE.Raycaster();
 const walk={x:0,z:2.7,yaw:0,pitch:-.065};let pointerPresent=false,lastInput=0;
-const keys=new Set();let dragging=false,down=null,route=[],routeIntent=null,exiting=false,nextRequested=false,nextShown=false;
+const keys=new Set();let dragging=false,down=null,route=[],routeIntent=null,exiting=false;
 const gait=new WalkingGait();let walkingSpeed=0;
 const soundscape=new WardrobeSoundscape(),surfaceRay=new THREE.Raycaster();
 Experience.onActive(value=>{if(value)soundscape.unlock();else soundscape.stopEffects();});
@@ -66,24 +67,25 @@ function walkTo(point,intent=null){
  document.body.dataset.navigating=String(route.length>0);
 }
 function requestNextStage(){
- if(!ready||transition||exiting||mode==='next')return;
- nextRequested=true;
+ if(isReturnVisit||!ready||transition||exiting||mode==='next')return;
  walkTo({x:curtainAnchor.x,z:bounds.minZ+.25},'next');
 }
 function approachCurtain(){
  exiting=true;mode='exiting';document.body.dataset.mode=mode;
- soundscape.enterNextStage();
- const target=new THREE.Vector3(curtainAnchor.x,1.65,curtainAnchor.z+.32);
- transition={start:performance.now(),duration:1500,from:camera.position.clone(),to:target,fromQ:camera.quaternion.clone(),toQ:quaternionAt(target,new THREE.Vector3(curtainAnchor.x,1.65,curtainAnchor.z)),after:()=>{veil.style.opacity='0';}};
-}
-function nextStageReady(){
- return top.ExperienceHost?.isReady('characters')===true;
-}
-function revealNextStage(){
- if(nextShown||!nextStageReady())return;
- nextShown=true;mode='next';document.body.dataset.mode='next';document.body.dataset.stage='two';
+ // Wait on the room side of the curtain. The host starts the original camera
+ // move once the gallery can actually receive the visitor.
+ for(const el of document.querySelectorAll('.wardrobe-history-caption,.play-instructions'))el.style.opacity='0';
+ window.finishCurtainApproach=()=>new Promise(resolve=>{
+   delete window.finishCurtainApproach;
+   soundscape.enterNextStage();
+   const target=new THREE.Vector3(curtainAnchor.x,1.65,curtainAnchor.z+.32);
+   transition={start:performance.now(),duration:1500,from:camera.position.clone(),to:target,fromQ:camera.quaternion.clone(),toQ:quaternionAt(target,new THREE.Vector3(curtainAnchor.x,1.65,curtainAnchor.z)),after:()=>{
+     veil.style.opacity='0';mode='next';document.body.dataset.mode=mode;document.body.dataset.stage='two';
+     window.dispatchEvent(new CustomEvent('wardrobe:stage-change',{detail:{stage:2}}));
+     resolve();
+   }};
+ });
  Experience.navigate('characters');
- window.dispatchEvent(new CustomEvent('wardrobe:stage-change',{detail:{stage:2}}));
 }
 function updateMarkers(){
  for(const [element,anchor] of [[sofaMarker,sofaAnchor],[curtainMarker,curtainAnchor]]){
@@ -185,6 +187,7 @@ roomModel().then(async g=>{
  if(rearMirror)installRearMirror(rearMirror,scene,renderer,camera);
  await preparation.checkpoint('mirrors-complete');
  await syncWardrobeLayout(model);await preparation.checkpoint('wardrobe-layout');sharedWardrobe=await installSharedWardrobe({scene,model,camera,renderer});
+ if(isReturnVisit&&!sharedWardrobe)throw Error('The new garment could not be placed');
  await preparation.prepareRenderer(renderer,scene,camera);
  renderer.shadowMap.needsUpdate=true;ready=true;loadedAt=performance.now();document.body.dataset.ready='true';document.body.dataset.mode='walk';document.body.dataset.surface='original-uv-welded';document.body.dataset.version='integrated-explore-v11';
  renderer.render(scene,camera);await preparation.checkpoint('scene-ready');Experience.ready();
@@ -233,7 +236,7 @@ function frame(now){requestAnimationFrame(frame);if(now-lastDrawAt<15)return;las
  if(mode!=='walk'||transition)soundscape.stopFootsteps();
  if(!qualityChecked&&now-loadedAt>8000){qualityChecked=true;if(fps<27)renderer.setPixelRatio(1);}
  if(transition){const t=THREE.MathUtils.clamp((now-transition.start)/transition.duration,0,1),ease=t*t*(3-2*t);camera.position.lerpVectors(transition.from,transition.to,ease);camera.quaternion.slerpQuaternions(transition.fromQ,transition.toQ,ease);if(t===1){const after=transition.after;transition=null;if(mode==='sitting'){const eu=new THREE.Euler().setFromQuaternion(camera.quaternion,'YXZ');seatYaw=eu.y;seatPitch=eu.x;}after?.();}}
- else if(exiting){if(nextRequested)revealNextStage();}
+ else if(exiting)return;
  else if(mode==='walk'){
   const live=pointerPresent&&now-lastInput<250;
   const previousX=walk.x,previousZ=walk.z;

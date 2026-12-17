@@ -18,8 +18,19 @@ window.addEventListener('message',event=>{
 });
 const confirmationDocuments=new WeakSet();
 let assetsReady=false,confirmed=false;
+let prepareFailed=false;
+function failPreparation(){
+ if(assetsReady||prepareFailed)return;
+ prepareFailed=true;
+ parent.postMessage({type:'experience:error',reason:'characters'},location.origin);
+}
+for(const frame of [previous,next])frame.addEventListener('load',()=>{
+ if(!frame.contentDocument?.querySelector('#stage'))failPreparation();
+});
 const interactions=[],active=new Map();
 window.addEventListener('message',event=>{
+ if(event.origin===location.origin&&event.data?.type==='experience:error'&&
+   (event.source===previous.contentWindow||event.source===next.contentWindow))failPreparation();
  if(event.origin!==location.origin||event.source!==previous.contentWindow||event.data?.type!=='character-interaction'||confirmed)return;
  const {id,active:entered}=event.data,now=performance.now();
  characterSound.focus(id,entered);
@@ -43,6 +54,7 @@ const furnitureDuration=2300,roomCompleteAt=4700;
 const lampOutline=[[460,0],[925,0],[925,400],[724,400],[724,800],[704,835],[724,890],[765,905],[765,936],[597,936],[597,900],[640,890],[640,800],[645,400],[460,400]];
 const lampClip='polygon('+lampOutline.map(([x,y])=>`${x/2048*100}% ${y/1152*100}%`).join(',')+')';
 function checkReady(){
+ if(prepareFailed)return;
  const a=previous.contentDocument,b=next.contentDocument;
  if(b?.body&&!previewDocuments.has(b)){
   previewDocuments.add(b);
@@ -57,7 +69,7 @@ function checkReady(){
   a.addEventListener('click',confirmRecord,{capture:true});
   a.body.style.cursor='pointer';
  }
- if(a?.body?.dataset.ready&&b?.body?.dataset.characters==='8'&&b?.body?.dataset.discs==='8'&&b?.body?.dataset.lamp==='ready'&&(characterSound.ready||characterSound.unavailable)){
+ if(a?.body?.dataset.ready&&b?.body?.dataset.characters==='8'&&b?.body?.dataset.discs==='8'&&b?.body?.dataset.lamp==='ready'){
   const players=a.querySelectorAll('canvas[data-frame]');
   if(players.length<8){requestAnimationFrame(checkReady);return;}
   if(!audioAttached){characterSound.attachGallery(a);characterSound.attachInput(b);audioAttached=true;}

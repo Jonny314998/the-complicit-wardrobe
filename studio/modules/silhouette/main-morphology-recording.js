@@ -6,7 +6,8 @@ import {createRopeMotionProbe} from '../../rope-motion.mjs';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {prepareContourTracking} from './hand-tracker.mjs?v=20261130-direct';
 import {loadThreadSamples,validThreadSamples} from './thread-surface-cache.mjs';
-const preparedTracker=prepareContourTracking();
+const reportFailure=()=>parent.postMessage({type:'experience:error',reason:'silhouette'},location.origin);
+const preparedTracker=prepareContourTracking().catch(()=>{reportFailure();return null;});
 const preparedSurfaceSamples=loadThreadSamples();
 
 const FRAME_W=1672, FRAME_H=941;
@@ -782,12 +783,12 @@ new GLTFLoader().load('./assets/mannequin.glb',async gltf=>{
   document.body.dataset.threadSurfaceMs=(performance.now()-surfaceStarted).toFixed(1);
   frame.classList.add('ready');
   loading.classList.add('done');
-  renderer.render(scene,camera);document.body.dataset.ready='true';preparedTracker.then(()=>Experience.ready());
+  renderer.render(scene,camera);document.body.dataset.ready='true';preparedTracker.then(tracker=>{if(tracker)Experience.ready()});
   Experience.whenActive(()=>{if(!Number.isFinite(debugGestureAmount))startHandTracking();});
 },xhr=>{
   if(xhr.total){loading.querySelector('span').textContent=`正在载入人台模型 / Loading mannequin model ${Math.round(xhr.loaded/xhr.total*100)}%`;}
 },error=>{
-  console.error(error);loading.querySelector('span').textContent='人台模型载入失败 / Failed to load mannequin model';
+  reportFailure();loading.querySelector('span').textContent='人台模型载入失败 / Failed to load mannequin model';
 });
 
 let dragging=false,startX=0,startRotation=0;

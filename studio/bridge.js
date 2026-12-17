@@ -5,7 +5,7 @@ if(module==='layering'){const result=globalThis.PublicWardrobeData?.finalize('pe
 if(module==='silhouette')dispatchEvent(new CustomEvent('atelier:capture-contour'));
 }catch(error){parent.postMessage({type:'atelier:record-error',message:error.message},location.origin)}});
 if(module==='layering'){
-addEventListener('public-wardrobe:data-saved',()=>{const records=JSON.parse(localStorage.getItem('public-wardrobe-layering-records-v1')||'[]');if(records.length)pendingLayeringRecord=records.at(-1)});
+addEventListener('public-wardrobe:selection',event=>{pendingLayeringRecord=event.detail;});
 addEventListener('layering:restacked',()=>{if(pendingLayeringRecord?.completionReason==='hand-withdrawn')send(pendingLayeringRecord)});
 }
 if(module==='silhouette')addEventListener('mannequin-structure-captured',e=>send(e.detail));

@@ -60,9 +60,12 @@ function buildAggregate(records){
 
 function writeRecords(records){
   const trimmed=records.slice(-MAX_RECORDS);
-  localStorage.setItem(RECORDS_KEY,JSON.stringify(trimmed));
   const aggregate=buildAggregate(trimmed);
-  localStorage.setItem(AGGREGATE_KEY,JSON.stringify(aggregate));
+  try{
+    localStorage.setItem(RECORDS_KEY,JSON.stringify(trimmed));
+    localStorage.setItem(AGGREGATE_KEY,JSON.stringify(aggregate));
+  }catch{document.body.dataset.historyWarning='archive-storage';}
+  dispatchEvent(new CustomEvent('public-wardrobe:selection',{detail:trimmed.at(-1)}));
   dispatchEvent(new CustomEvent('public-wardrobe:data-saved',{detail:aggregate}));
   return aggregate;
 }

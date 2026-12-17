@@ -187,6 +187,6 @@ Experience.onActive(active=>{
 addEventListener('pagehide',()=>{nfc.stop();clearTimeout(confirmationTimer);pollEpoch++;clearTimeout(pollTimer);clearTimeout(completionTimer);cancelAnimationFrame(motionFrame);},{once:true});
 Promise.all([1,2,3].map(page=>new Promise((resolve,reject)=>{
   const preload=new Image();preload.onload=()=>preload.decode().then(resolve,reject);preload.onerror=reject;preload.src=`assets/fabric-book-${page}.png`;
-}))).then(()=>Experience.ready()).catch(()=>{document.body.dataset.prepareError='fabric-images';statusZh.textContent='布料册载入失败，请刷新';statusEn.textContent='FABRIC BOOK COULD NOT LOAD · PLEASE REFRESH';});
+}))).then(()=>Experience.ready()).catch(()=>{document.body.dataset.prepareError='fabric-images';parent.postMessage({type:'experience:error',reason:'materials'},location.origin);statusZh.textContent='布料册载入失败，请刷新';statusEn.textContent='FABRIC BOOK COULD NOT LOAD · PLEASE REFRESH';});
 
 addEventListener('atelier:context',event=>{activeRoundId=event.detail.roundId||activeRoundId;const previous=event.detail.selections?.materials;if(!previous?.fabricId)return;const fabric=fabrics.find(item=>item.id===previous.fabricId);if(fabric){setPage(fabric.page,{quiet:true});document.body.dataset.previousFabric=previous.fabricId;recordStateZh.textContent='上次选择 '+previous.fabricId.slice(-2)+' · 可重新选择';recordStateEn.textContent='PREVIOUS '+previous.fabricId+' · SELECT AGAIN TO CHANGE'}});

@@ -16,7 +16,7 @@ const shell=window.ExhibitionShell={
 };
 function mount(){
  window.openingView?.begin();
- cycle=document.createElement('iframe');cycle.id='exhibition-cycle';cycle.allow='camera; autoplay';cycle.title='共谋的衣橱 / The Complicit Wardrobe';cycle.src='experience-cycle.html?v=entry17';cycle.style.opacity='0';document.body.append(cycle);
+ cycle=document.createElement('iframe');cycle.id='exhibition-cycle';cycle.allow='camera; autoplay';cycle.title='共谋的衣橱 / The Complicit Wardrobe';cycle.src='experience-cycle.html?v=curtain17b';cycle.style.opacity='0';document.body.append(cycle);
  document.body.dataset.exhibitionVisits=sessionStorage.getItem('wardrobe-exhibition-visits')||'0';
 }
 addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==cycle?.contentWindow)return;if(event.data?.type==='exhibition:ready')shell.ready(event.source);if(event.data?.type==='exhibition:restart')shell.restart(event.source);});

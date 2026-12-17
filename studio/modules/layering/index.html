@@ -34,10 +34,10 @@
     </button>
     <p id="status" role="status" aria-live="polite"></p>
   </main>
-  <script type="module" src="./intro.js"></script>
-  <script type="module" src="./data-analysis.js"></script>
-  <script type="module" src="./main.js"></script>
-<script src="../../bridge.js"></script><script type="module" src="../../audio-motion-bridge.mjs"></script></body>
+  <script>addEventListener('error',e=>{if(e.target?.tagName==='SCRIPT'&&e.target.type==='module')parent.postMessage({type:'experience:error',reason:'module'},location.origin)},true)</script><script type="module" src="./intro.js"></script>
+  <script type="module" src="./data-analysis.js?v=curtain17b"></script>
+  <script type="module" src="./main.js?v=curtain17b"></script>
+<script src="../../bridge.js?v=curtain17b"></script><script type="module" src="../../audio-motion-bridge.mjs"></script></body>
 </html>
 
 

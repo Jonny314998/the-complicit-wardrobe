@@ -1,6 +1,6 @@
 import {choiceContext} from './choice-context.mjs';
 import {installChoiceReview} from './choice-review.mjs';
-import {installGarmentGeneration} from "../shared-garments/studio-demo.mjs";
+import {installGarmentGeneration} from "../shared-garments/studio-demo.mjs?v=curtain17b";
 import {StudioSoundscape} from './soundscape.mjs';
 const studioSound=new StudioSoundscape();
 window.ExperienceAudio={prime:()=>studioSound.prime()};
@@ -32,7 +32,12 @@ function warm(name){
  const iframe=document.createElement('iframe');iframe.title=Experience.t(...names[name]);
  iframe.allow='camera; autoplay';iframe.loading='eager';iframe.className='study';iframe.dataset.module=name;
  iframe.inert=true;iframe.setAttribute('aria-hidden','true');iframe.tabIndex=-1;
- pool.set(name,iframe);iframe.src=`modules/${name}/index.html`;panel.append(iframe);
+ iframe.addEventListener('load',()=>{
+   if(pool.get(name)!==iframe||prepared.has(name))return;
+   const target={layering:'#viewport',colour:'#stage',materials:'#fabric-stage',silhouette:'#viewport'}[name];
+   if(!iframe.contentDocument?.querySelector(target))studyFailed(name);
+ },{once:true});
+ pool.set(name,iframe);iframe.src=`modules/${name}/index.html?v=curtain17b`;panel.append(iframe);
  return iframe;
 }
 function activateStudy(iframe,value){
@@ -41,9 +46,24 @@ function activateStudy(iframe,value){
  if(value)iframe.removeAttribute('aria-hidden');else iframe.setAttribute('aria-hidden','true');
  iframe.contentWindow.postMessage({type:'experience:active',active:value},location.origin);
 }
+let editTimer=0;
+function editPending(name){
+ clearTimeout(editTimer);
+ requested=name;room.inert=!!name;
+ document.querySelector('.shared-demo-button').inert=!!name;
+ if(name)editTimer=setTimeout(()=>studyFailed(name),45000);
+}
+function studyFailed(name){
+ if(requested===name){
+   editPending(null);used.add(name);
+   say(Experience.t('载入中断，请重新点击这项选择。','Loading was interrupted. Select this study again to retry.'));
+ }else if(!document.body.dataset.prepared){
+   parent.postMessage({type:'experience:error',reason:name},location.origin);
+ }
+}
 async function openModule(name){
- if(current||!Experience.active)return;
- if(used.has(name)){requested=name;used.delete(name);prepared.delete(name);pool.get(name)?.contentWindow.ExperienceLifecycle?.dispose();pool.get(name)?.remove();warm(name);return;}
+ if(current||requested||!Experience.active||room.inert)return;
+ if(used.has(name)){editPending(name);used.delete(name);prepared.delete(name);pool.get(name)?.contentWindow.ExperienceLifecycle?.dispose();pool.get(name)?.remove();warm(name);return;}
  if(!prepared.has(name)){say(Experience.t('场景准备未完成，请稍候再试。','The scene is still preparing. Please try again shortly.'));return;}
  current=name;frame=pool.get(name);returning=false;room.inert=true;
  if(name==='materials')frame.contentWindow.postMessage({type:'atelier:materials-arm',roundId,since:Date.now()},location.origin);
@@ -73,13 +93,19 @@ window.addEventListener('message',event=>{
  if(event.origin!==location.origin)return;
  const name=[...pool].find(([,iframe])=>iframe.contentWindow===event.source)?.[0];
  if(!name)return;
+ if(event.data?.type==='experience:error'){studyFailed(name);return;}
  if(event.data?.type==='experience:ready'){
   prepared.add(name);sendContext(pool.get(name));document.body.dataset.preparedModules=[...prepared].join(',');
-  if(requested===name){requested=null;openModule(name);}
+  if(requested===name){editPending(null);openModule(name);}
   if(prepared.size===modules.length)Promise.all([...room.querySelectorAll('img')].map(image=>image.decode()).concat(studioSound.prepared,generation.prepared)).then(()=>Experience.ready()).catch(error=>{document.body.dataset.audioError=error.message;parent.postMessage({type:'experience:error'},location.origin);});
   return;
  }
  if(event.source!==frame?.contentWindow||returning)return;
+ if(event.data?.type==='atelier:layering-stalled'&&current==='layering'){
+  save.hidden=false;
+  say(Experience.t('手势信号不稳定，可点击「记录个人喜好」确认当前层叠。','Hand tracking is unstable. Select SAVE MY PREFERENCES to confirm this arrangement.'));
+  return;
+ }
  if(event.data?.type==='atelier:audio-motion'&&event.data.module===current){studioSound.motionSample(current,event.data);return;}
  if(event.data?.type==='atelier:audio-mute'&&event.data.module===current){studioSound.muted=!studioSound.muted;studioSound.setMaster(.82,.18);return;}
  if(event.data?.type==='atelier:record-error'){say(event.data.message);return;}

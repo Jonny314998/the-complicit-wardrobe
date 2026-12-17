@@ -12,7 +12,9 @@ export function installGarmentGeneration({studioSound,notify=()=>{},beforeGenera
  let busy=false,returnFrame,display,garment,animation=0,currentRecord=null,assemblyRenderer=null,assemblyResize=null,readinessCleanup=null,finished=false,rollbackArchive;
  function cleanupAssembly(){cancelAnimationFrame(animation);if(assemblyResize)removeEventListener('resize',assemblyResize);assemblyResize=null;if(assemblyRenderer){window.ExperienceLifecycle?.releaseRenderer(assemblyRenderer);assemblyRenderer=null;}display?.remove();display=null;garment?.dispose();garment=null;}
  const buttonLabel=()=>Experience.t('生成并挂入衣橱','CREATE & HANG');
+ const studioRoom=document.querySelector('#room');
  function fail(error){
+  studioRoom.inert=false;
   busy=true;button.disabled=true;button.textContent=Experience.t('正在恢复，请稍候…','RECOVERING…');const failedRecord=currentRecord;
   readinessCleanup?.();readinessCleanup=null;returnFrame?.contentWindow.ExperienceLifecycle?.dispose();returnFrame?.remove();returnFrame=null;cleanupAssembly();
   // Only roll back this unfinished transaction, never previous visitors' garments.
@@ -32,11 +34,12 @@ export function installGarmentGeneration({studioSound,notify=()=>{},beforeGenera
   }
  });
  button.addEventListener('click',async()=>{
-  if(busy)return;busy=true;finished=false;button.disabled=true;button.setAttribute('aria-busy','true');studioSound.prime();const clickedAt=performance.now();
+  if(busy||studioRoom.inert)return;busy=true;finished=false;button.disabled=true;button.setAttribute('aria-busy','true');studioSound.prime();const clickedAt=performance.now();
   try{
    const choices=window.AtelierRound.read(),confirmations=[];
    const record=buildGarmentRecord(choices,confirmations,{since:Number(sessionStorage.getItem('atelier-cycle-started-at')||0)});
    if(beforeGenerate&&!await beforeGenerate(record)){busy=false;button.disabled=false;button.removeAttribute('aria-busy');return;}
+   studioRoom.inert=true;
    button.textContent=Experience.t('正在制作衣服…','CREATING YOUR GARMENT…');
    document.body.dataset.sharedPhase='preparing';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));document.body.dataset.sharedResponseMs=(performance.now()-clickedAt).toFixed(1);
    const [,layout]=await prepared,buildStarted=performance.now();garment=await createGarment(record);document.body.dataset.sharedBuildMs=(performance.now()-buildStarted).toFixed(1);
@@ -70,7 +73,7 @@ export function installGarmentGeneration({studioSound,notify=()=>{},beforeGenera
     setTimeout(()=>{cleanupAssembly();document.body.dataset.sharedPhase='wardrobe';},Math.max(0,1400-(performance.now()-returnRevealedAt)));
    }
    schedule();
-  }catch(error){document.body.dataset.sharedError=error.message;button.disabled=false;button.textContent=buttonLabel();button.removeAttribute('aria-busy');busy=false;
+  }catch(error){studioRoom.inert=false;document.body.dataset.sharedError=error.message;button.disabled=false;button.textContent=buttonLabel();button.removeAttribute('aria-busy');busy=false;
    if(error instanceof IncompleteChoices){const names={colour:['色彩','COLOUR'],silhouette:['轮廓','SILHOUETTE'],layering:['层叠','LAYERING'],materials:['材料','MATERIALS']};notify(Experience.t('请先确认：','Please confirm: ')+error.modules.map(name=>Experience.t(...names[name])).join(Experience.t('、',', ')));}
    else if(error instanceof NoWardrobeSpace){cleanupAssembly();document.body.dataset.sharedPhase='needs-space';notify(Experience.t('当前造型仍无法安全挂入，可调整轮廓或层叠；所有记录已保留','This shape cannot be hung safely. Adjust its silhouette or layers; all records are kept.'));}
    else fail(error);

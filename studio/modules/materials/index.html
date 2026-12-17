@@ -39,6 +39,6 @@
       <small id="record-state-en">NOT RECORDED</small>
     </aside>
   </main>
-  <script type="module" src="main.js"></script>
+  <script>addEventListener('error',e=>{if(e.target?.tagName==='SCRIPT'&&e.target.type==='module')parent.postMessage({type:'experience:error',reason:'module'},location.origin)},true)</script><script type="module" src="main.js?v=curtain17b"></script>
 </body>
 </html>
