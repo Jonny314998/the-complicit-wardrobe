@@ -183,6 +183,8 @@ import {getStandbyMusic} from './shared/standby-music.mjs';
   async function navigate(name, source) {
     if (changing || order.indexOf(name) !== order.indexOf(active) + 1 || (source && source !== frames.get(active)?.contentWindow)) return false;
     changing = true; document.body.dataset.pending = name;
+    if(name==='explore')top.ExhibitionLabels?.warm(language,['02-figures','03-carousel','04-studio']);
+    if(name==='studio')top.ExhibitionLabels?.warm(language,['05-layering','06-colour','07-silhouette','08-material','09-generate','10-shared']);
     if(name==='explore'){
       failure.hidden=true;
       if(entryFailure && entryFailure.message!=='graphics')discardRoom();
@@ -235,7 +237,7 @@ import {getStandbyMusic} from './shared/standby-music.mjs';
     frames.set(name,frame);
     const url=new URL(name+'/index.html',location.href);
     if(prewarm)url.searchParams.set('prewarm','1');
-    url.searchParams.set('v','carousel17c');
+    url.searchParams.set('v','labels17d');
     frame.src=url.href;document.querySelector('#experience').append(frame);
     if(name==='explore'){
       frame.addEventListener('load',()=>{

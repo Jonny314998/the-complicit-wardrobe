@@ -13,19 +13,40 @@ export class StitchVideo {
   try{
    const data=await manifest;this.entry=data.entries[key];if(!this.entry)throw Error('Missing video '+key);this.duration=data.duration;
    const[x,y,w,h]=data.crop;Object.assign(this.video.style,{left:x/19.2+'%',top:y/10.8+'%',width:w/19.2+'%',height:h/10.8+'%'});
-   this.video.pause();this.video.src=new URL(this.entry.file,ROOT).href;this.video.load();
+   this.video.pause();
+   const file=new URL(this.entry.file,ROOT).href;
+   this.video.src=top.ExhibitionLabels?await top.ExhibitionLabels.get(key).catch(()=>file):file;
+   this.video.load();
    await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>finish(Error('Video preparation timed out')),4000);const loaded=()=>finish(),failed=()=>finish(Error('Video could not decode'));const finish=error=>{clearTimeout(timeout);this.video.removeEventListener('loadedmetadata',loaded);this.video.removeEventListener('error',failed);error?reject(error):resolve()};this.video.addEventListener('loadedmetadata',loaded,{once:true});this.video.addEventListener('error',failed,{once:true});if(this.video.readyState>=1)finish();});
    this.canvas.dataset.backend='h264-prerendered';this.canvas.dataset.points=String(this.entry.points);
   }catch(error){
    await this.useFallback(error);
   }
  }
- async useFallback(error){this.video.pause();this.media.hidden=true;this.canvas.hidden=true;const{StitchCanvas}=await import('./stitch-canvas.mjs');this.fallback=new StitchCanvas(this.overlay);await this.fallback.ready;await this.fallback.prepare(this.key,this.motion,this.language);this.overlay.dataset.videoFallback=error.message;}
+ async useFallback(error){
+  this.video.pause();this.media.hidden=true;this.canvas.hidden=true;
+  let timer,candidate,cancelled=false;
+  const limit=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Stitch fallback timeout')),5500);});
+  const prepare=async()=>{
+   const {StitchCanvas}=await import('./stitch-canvas.mjs');
+   if(cancelled)return;
+   candidate=new StitchCanvas(this.overlay);await candidate.ready;
+   if(!cancelled)await candidate.prepare(this.key,this.motion,this.language);
+  };
+  try{
+   await Promise.race([prepare(),limit]);
+   this.fallback=candidate;this.overlay.dataset.videoFallback=error.message;
+  }catch(e){
+   cancelled=true;candidate?.observer.disconnect();candidate?.canvas.remove();
+   throw e;
+  }finally{clearTimeout(timer);}
+ }
  async start(){this.running=true;this.started=performance.now();this.holdAt=0;if(this.fallback)return;let timer;try{await Promise.race([this.video.play(),new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('Video playback did not start')),2500))]);}catch(error){await this.useFallback(error);this.started=performance.now();}finally{clearTimeout(timer);}}
  clock(now){
   if(this.playbackError)throw this.playbackError;
   if(this.fallback&&!this.recovering)return(now-this.started)/1000;
   const time=this.video.currentTime;
+  if(this.running&&!this.holdAt&&this.video.ended)this.holdAt=now;
   if(document.hidden){this.lastProgressAt=now;return time;}
   if(this.lastVideoTime!==time||!this.lastProgressAt){this.lastVideoTime=time;this.lastProgressAt=now;}
   if(this.running&&!this.holdAt&&!this.recovering&&now-this.lastProgressAt>1500){

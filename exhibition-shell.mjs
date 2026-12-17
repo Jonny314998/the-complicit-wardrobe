@@ -17,6 +17,34 @@ async function chooseMovie(){
 }
 
 const carouselJobs=new Map(),carouselURLs=new Set();
+// Keep the small stitched clips independent of the heavy scene downloads.
+// Only a complete clip is handed to the player, so playback never needs a
+// second HTTP range request while the room behind it is paused.
+const labels=new Map();
+function stitchedClip(key){
+ if(!labels.has(key)){
+  const job=(async()=>{
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+   try{
+    const url=new URL('./shared/stitch/video/'+key+'.mp4',import.meta.url);
+    const response=await fetch(url,{signal:controller.signal});
+    if(!response.ok)throw Error('Label HTTP '+response.status);
+    const blob=await response.blob();
+    if(!blob.size)throw Error('Empty label');
+    const source=URL.createObjectURL(blob);carouselURLs.add(source);return source;
+   }finally{clearTimeout(timer);}
+  })();
+  labels.set(key,job);job.catch(()=>labels.delete(key));
+ }
+ return labels.get(key);
+}
+window.ExhibitionLabels={
+ get:stitchedClip,
+ warm(language,ids){
+  if(navigator.connection?.saveData)return;
+  for(const id of ids)stitchedClip(id+'-'+language).catch(()=>{});
+ }
+};
 let quality;
 async function transferCarousel(file,expected){
  const controller=new AbortController();
@@ -74,7 +102,7 @@ const media=window.ExhibitionCarousel={
 addEventListener('pagehide',e=>{
  if(e.persisted)return;
  for(const url of carouselURLs)URL.revokeObjectURL(url);
- carouselURLs.clear();carouselJobs.clear();
+ carouselURLs.clear();carouselJobs.clear();labels.clear();
 });
 let cycle=null,recycling=false;
 const shell=window.ExhibitionShell={
@@ -89,7 +117,7 @@ const shell=window.ExhibitionShell={
 };
 function mount(){
  window.openingView?.begin();
- cycle=document.createElement('iframe');cycle.id='exhibition-cycle';cycle.allow='camera; autoplay';cycle.title='共谋的衣橱 / The Complicit Wardrobe';cycle.src='experience-cycle.html?v=carousel17c';cycle.style.opacity='0';document.body.append(cycle);
+ cycle=document.createElement('iframe');cycle.id='exhibition-cycle';cycle.allow='camera; autoplay';cycle.title='共谋的衣橱 / The Complicit Wardrobe';cycle.src='experience-cycle.html?v=labels17d';cycle.style.opacity='0';document.body.append(cycle);
  document.body.dataset.exhibitionVisits=sessionStorage.getItem('wardrobe-exhibition-visits')||'0';
 }
 addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==cycle?.contentWindow)return;if(event.data?.type==='exhibition:ready')shell.ready(event.source);if(event.data?.type==='exhibition:restart')shell.restart(event.source);});
