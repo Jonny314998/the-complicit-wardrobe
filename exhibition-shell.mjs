@@ -6,7 +6,7 @@ window.ExhibitionResources={liveRenderers:0,created:0,disposed:0,highWater:0};
 let cycle=null,recycling=false;
 const shell=window.ExhibitionShell={
  attach(host){if(cycle?.contentWindow===host.view)window.ExperienceHost=host;},
- ready(source){if(source!==cycle?.contentWindow)return;cycle.style.opacity='1';document.body.dataset.exhibitionState='running';recycling=false;},
+ ready(source){if(source!==cycle?.contentWindow)return;cycle.style.opacity='1';document.body.dataset.exhibitionState='running';recycling=false;window.openingView?.ready();},
  restart(source){if(recycling||source!==cycle?.contentWindow)return;recycling=true;
   document.body.dataset.exhibitionState='renewing';music.setActive(true,{fadeSeconds:1.5});
   const previous=cycle;previous.contentWindow.ExperienceLifecycle?.dispose();window.ExperienceHost=null;vision.reset();
@@ -15,7 +15,8 @@ const shell=window.ExhibitionShell={
  }
 };
 function mount(){
- cycle=document.createElement('iframe');cycle.id='exhibition-cycle';cycle.allow='camera; autoplay';cycle.title='共谋的衣橱 / The Complicit Wardrobe';cycle.src='experience-cycle.html';cycle.style.opacity='0';document.body.append(cycle);
+ window.openingView?.begin();
+ cycle=document.createElement('iframe');cycle.id='exhibition-cycle';cycle.allow='camera; autoplay';cycle.title='共谋的衣橱 / The Complicit Wardrobe';cycle.src='experience-cycle.html?v=entry17';cycle.style.opacity='0';document.body.append(cycle);
  document.body.dataset.exhibitionVisits=sessionStorage.getItem('wardrobe-exhibition-visits')||'0';
 }
 addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==cycle?.contentWindow)return;if(event.data?.type==='exhibition:ready')shell.ready(event.source);if(event.data?.type==='exhibition:restart')shell.restart(event.source);});

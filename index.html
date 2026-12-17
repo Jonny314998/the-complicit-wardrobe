@@ -1,1 +1,49 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17110d"><link rel="icon" href="data:,"><title>共谋的衣橱</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17110d url('standby/assets/standby-outside.png') center/cover no-repeat}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;transition:opacity .25s ease}</style><script src="shared/round-state.js"></script><script src="shared/foley.js"></script><script src="shared/camera.js"></script></head><body><script type="module" src="exhibition-shell.mjs"></script></body></html>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17110d"><link rel="icon" href="data:,"><title>共谋的衣橱</title>
+<link rel="preload" as="image" href="standby/assets/standby-outside.png" fetchpriority="high">
+<link rel="preload" as="image" href="standby/assets/mannequin-pov.png">
+<link rel="preload" as="image" href="explore/assets/entry.jpg">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17110d url('standby/assets/standby-outside.png') center/cover no-repeat}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;transition:opacity .25s ease}
+#opening{position:fixed;z-index:2;inset:0;border:0;width:100%;height:100%;background:linear-gradient(transparent 82%,#140d08a1);color:#f3d69f;font:15px/1.5 Georgia,'Microsoft YaHei',serif;letter-spacing:.1em;text-shadow:0 1px 5px #120900;cursor:pointer;display:flex;align-items:end;justify-content:center;padding:0 16px max(34px,6vh)}
+#opening[hidden]{display:none}
+#opening::before{content:'';width:6px;height:6px;border-radius:50%;background:#edca89;box-shadow:0 0 10px #edca89;margin:0 12px 8px 0;animation:glint 1.7s ease-in-out infinite alternate}
+@keyframes glint{to{opacity:.35}}
+</style>
+<script async src="wardrobe-source.js"></script>
+<script defer src="shared/round-state.js"></script><script defer src="shared/foley.js"></script><script defer src="shared/camera.js"></script>
+</head><body>
+<button id="opening" type="button">进入目光 · Enter the Gaze</button>
+<script>
+// Keep the first tap even if the visitor arrives before the nested page is ready.
+(()=>{
+ const entry=document.getElementById('opening');
+ let pending=false,failed=false,watch;
+ function retry(){
+   if(entry.hidden)return;
+   failed=true;entry.textContent='重新打开橱窗 · Retry';entry.removeAttribute('aria-busy');
+ }
+ entry.onclick=()=>{
+   if(failed){location.reload();return;}
+   pending=true;entry.textContent='正在打开橱窗 · Opening the window…';entry.setAttribute('aria-busy','true');
+   window.ExperienceStandbyMusic?.prime();
+ };
+ window.openingView={
+   retry,
+   begin(){
+     if(entry.hidden){
+       failed=pending=false;entry.hidden=false;entry.removeAttribute('aria-busy');
+       entry.textContent='进入目光 · Enter the Gaze';
+     }
+     clearTimeout(watch);watch=setTimeout(retry,45000);
+   },
+   ready(){
+     clearTimeout(watch);entry.hidden=true;
+     if(pending)window.ExperienceHost?.view.document.querySelector('iframe[data-stage="standby"]')?.contentDocument.querySelector('.view-button')?.click();
+     pending=false;
+   }
+ };
+ window.openingView.begin();
+})();
+</script>
+<script type="module" src="exhibition-shell.mjs?v=entry17" onerror="openingView.retry()"></script></body></html>

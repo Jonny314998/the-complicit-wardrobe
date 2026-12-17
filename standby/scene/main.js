@@ -20,7 +20,7 @@ sound.start();
 Experience.onActive(value=>{if(value){if(new URLSearchParams(location.search).has('prewarm'))sound.fadeIn();else sound.unlock();}else sound.pause();});
 Promise.all([outsideReady,ready()]).then(values=>{
  document.body.dataset.standbyImageReady=JSON.stringify(values);
- if(!values.every(Boolean))return;
+ if(!values.every(Boolean)){parent.postMessage({type:'experience:error'},location.origin);return;}
  // The animated head warms independently; it cannot block a fresh visitor round.
  Experience.ready();
 });
@@ -28,7 +28,7 @@ let waiting = false, disposed = false, active;
 let leavingNext = false;
 const state = createState(render);
 const button = createViewButton(scene, activate);
-const idle = idleTimer(IDLE_RESET_MS, () => { if (state.value === "insidePOV") activate(); });
+const idle = idleTimer(IDLE_RESET_MS, () => { if (state.value === "insidePOV" && !leavingNext) activate(); });
 const cursor = idleTimer(() => timing("--cursor-idle-ms"), () => {
   if (HIDE_CURSOR && !scene.matches(":focus-within")) scene.classList.add("cursor-hidden");
 });
@@ -42,8 +42,8 @@ function render(value) {
 }
 async function activate() {
   const from = state.value;
-  if (waiting || disposed || !["outsideIdle","insidePOV"].includes(from)) return;
-  await sound.unlock();
+  if (waiting || disposed || leavingNext || !["outsideIdle","insidePOV"].includes(from)) return;
+  void sound.unlock();
   sound.glassTap();
   waiting = true; button.update(from, true);
   if (from === "outsideIdle") {
@@ -66,14 +66,22 @@ async function activate() {
 }
 function activity() {
   scene.classList.remove("cursor-hidden"); cursor.reset();
-  if (state.value === "insidePOV") idle.reset();
+  if (state.value === "insidePOV" && !leavingNext) idle.reset();
 }
 function enterNext(event) {
-  if (state.value !== "insidePOV" || waiting || leavingNext) return;
+  if (disposed || waiting || leavingNext) return;
   if (event.target.closest("button,a,[role='button']")) return;
+  if (state.value === 'outsideIdle') {activate();return;}
+  if (state.value !== 'insidePOV') return;
   leavingNext = true;
+  idle.clear();
   Experience.navigate('explore');
 }
+window.addEventListener('message',event=>{
+  if(event.source!==parent||event.origin!==location.origin||event.data?.type!=='experience:entry-pending')return;
+  leavingNext=event.data.pending;
+  if(leavingNext)idle.clear();else if(state.value==='insidePOV')idle.reset();
+});
 const events = ["pointermove","pointerdown","keydown","focusin"];
 events.forEach(name => addEventListener(name, activity, {passive:true}));
 scene.addEventListener("click", enterNext);

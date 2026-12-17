@@ -93,7 +93,13 @@ function updateMarkers(){
  sofaMarker.setAttribute('aria-label',mode==='sitting'?'恢复站立':'坐在沙发上');
 }
 sofaMarker.addEventListener('click',()=>beginSeat());curtainMarker.addEventListener('click',requestNextStage);
-new GLTFLoader().load('./assets/wardrobe-clean.glb',async g=>{
+async function roomModel(){
+ const loader=new GLTFLoader(),source=top.ExhibitionModel;
+ if(!source)return loader.loadAsync('./assets/wardrobe-clean.glb');
+ const blob=await source.get();
+ return loader.parseAsync(await new Response(blob).arrayBuffer(),new URL('./assets/',import.meta.url).href);
+}
+roomModel().then(async g=>{
  try{
  model=g.scene;scene.add(model);renderer.shadowMap.needsUpdate=true;model.updateMatrixWorld(true);
  const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
@@ -183,7 +189,7 @@ new GLTFLoader().load('./assets/wardrobe-clean.glb',async g=>{
  renderer.shadowMap.needsUpdate=true;ready=true;loadedAt=performance.now();document.body.dataset.ready='true';document.body.dataset.mode='walk';document.body.dataset.surface='original-uv-welded';document.body.dataset.version='integrated-explore-v11';
  renderer.render(scene,camera);await preparation.checkpoint('scene-ready');Experience.ready();
  }catch(error){document.body.dataset.error=error.message;parent.postMessage({type:'experience:error'},location.origin);console.error(error);}
-},undefined,error=>{document.body.dataset.error='model';parent.postMessage({type:'experience:error'},location.origin);console.error(error);});
+},error=>{document.body.dataset.error='model';parent.postMessage({type:'experience:error'},location.origin);console.error(error);});
 const el=renderer.domElement;
 el.addEventListener('pointermove',e=>{pointerPresent=true;lastInput=performance.now();pointer.set(e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1);
  if(down){

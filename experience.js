@@ -5,6 +5,8 @@ import {getStandbyMusic} from './shared/standby-music.mjs';
   const standbyMusic=getStandbyMusic();standbyMusic.setActive(true,{fadeSeconds:0});
   const order = ['standby', 'explore', 'characters', 'studio'];
   const frames = new Map(), ready = new Set(), waiters = new Map();
+  const preview=document.querySelector('#arrival-preview'),failure=document.querySelector('#failure');
+  let entryProgress,entryEnd,entryFailure=null;
   let language = localStorage.getItem('wardrobe.language') === 'en' ? 'en' : 'zh';
   let active = 'standby', changing = false;
   let completedCycle=false;
@@ -43,26 +45,86 @@ import {getStandbyMusic} from './shared/standby-music.mjs';
     document.body.dataset.language = language;
   }
   let warmTimer=0;
-  function warmFollowing(name){clearTimeout(warmTimer);const next=order[order.indexOf(name)+1];if(!next||frames.has(next))return;warmTimer=setTimeout(()=>{if(active===name&&!frames.has(next)){createStage(next,true);setLanguage(language);}},1100);}
+  function warmFollowing(name){clearTimeout(warmTimer);const next=order[order.indexOf(name)+1];if(!next||frames.has(next))return;warmTimer=setTimeout(()=>{if(active===name&&!frames.has(next)){createStage(next,true);setLanguage(language);}},name==='standby'?220:1100);}
+  function entryPending(pending){
+    frames.get('standby')?.contentWindow.postMessage({type:'experience:entry-pending',pending},location.origin);
+    clearInterval(entryProgress);clearTimeout(entryEnd);
+    if(!pending){
+      preview.classList.remove('shown');
+      entryEnd=setTimeout(()=>{preview.hidden=true;preview.firstElementChild.textContent='';delete document.body.dataset.arriving;},600);
+      return;
+    }
+    if(ready.has('explore'))return;
+    preview.hidden=false;
+    let lastBytes=-1;
+    function update(){
+      const transfer=top.ExhibitionModel?.progress;
+      let label=t('正在准备衣橱…','Preparing the wardrobe…');
+      if(transfer){
+        const {loaded,size,attempt}=transfer;
+        if(loaded!==lastBytes){
+          lastBytes=loaded;
+          for(const task of waiters.get('explore')||[])task.renew();
+        }
+        if(loaded<size){
+          label=attempt>1?t('正在重新连接','Reconnecting'):t('正在载入衣橱','Loading the wardrobe');
+          if(loaded>0)label+=' · '+Math.floor(100*loaded/size)+'%';
+        }
+      }
+      if(preview.firstElementChild.textContent!==label)preview.firstElementChild.textContent=label;
+    }
+    update();entryProgress=setInterval(update,300);
+    requestAnimationFrame(()=>{if(document.body.dataset.pending==='explore'&&!ready.has('explore'))preview.classList.add('shown')});
+  }
+  function discardRoom(){
+    const room=frames.get('explore');
+    frames.delete('explore');ready.delete('explore');
+    try{room?.contentWindow.ExperienceLifecycle?.dispose();}catch{}
+    room?.remove();entryFailure=null;
+  }
   function waitUntilReady(name) {
     if (ready.has(name)) return Promise.resolve();
-    return new Promise((resolve,reject) => { if (!waiters.has(name)) waiters.set(name, []);const task={resolve,reject,timer:setTimeout(()=>{waiters.set(name,(waiters.get(name)||[]).filter(item=>item!==task));reject(Error('Scene preparation timed out'));},180000)};waiters.get(name).push(task); });
+    if(name==='explore'&&entryFailure)return Promise.reject(entryFailure);
+    return new Promise((resolve,reject) => {
+      if(!waiters.has(name))waiters.set(name,[]);
+      const task={resolve,reject,renew(){
+        clearTimeout(task.timer);
+        task.timer=setTimeout(()=>{
+          waiters.set(name,(waiters.get(name)||[]).filter(item=>item!==task));
+          reject(Error('Scene preparation timed out'));
+        },name==='explore'?75000:180000);
+      }};
+      task.renew();waiters.get(name).push(task);
+    });
   }
-  function showStageFailure(name){
+  function showStageFailure(name,cause){
    const error=document.querySelector('#failure');error.hidden=false;error.dataset.failedStage=name;error.textContent=t('这个场景未能载入，已保留记录。','This scene could not load. Your records are kept.');
+   if(name==='explore')error.textContent=cause?.message==='graphics'
+    ?t('衣橱需要 WebGL 2，请开启浏览器图形加速并重启浏览器。','WebGL 2 is required. Enable graphics acceleration and restart the browser.')
+    :t('衣橱载入中断，请检查网络后重试。','Loading was interrupted. Check your connection and try again.');
    const retry=document.createElement('button');retry.type='button';retry.textContent=t('重新载入此场景','RETRY THIS SCENE');retry.style.cssText='margin-left:14px;padding:9px 15px;background:#2c1d12;color:#ead6b0;border:1px solid #b69561;cursor:pointer';error.append(retry);
-   retry.onclick=()=>{error.hidden=true;const old=frames.get(name);old?.contentWindow.ExperienceLifecycle?.dispose();old?.remove();frames.delete(name);ready.delete(name);createStage(name,name!==active);setLanguage(language);if(name!==active)navigate(name);};
+   retry.onclick=()=>{error.hidden=true;if(name==='explore'){navigate(name);return;}const old=frames.get(name);old?.contentWindow.ExperienceLifecycle?.dispose();old?.remove();frames.delete(name);ready.delete(name);createStage(name,name!==active);setLanguage(language);if(name!==active)navigate(name);};
   }
   async function navigate(name, source) {
     if (changing || order.indexOf(name) !== order.indexOf(active) + 1 || (source && source !== frames.get(active)?.contentWindow)) return false;
     changing = true; document.body.dataset.pending = name;
+    if(name==='explore'){
+      failure.hidden=true;
+      if(entryFailure && entryFailure.message!=='graphics')discardRoom();
+      entryPending(true);
+    }
     // Keep the current scene on screen until the already warming target is render-ready.
     if(!frames.has(name))createStage(name,true);
-    try{await waitUntilReady(name);}catch{changing=false;delete document.body.dataset.pending;showStageFailure(name);return false;}
+    try{await waitUntilReady(name);}catch(cause){
+      changing=false;delete document.body.dataset.pending;
+      if(name==='explore'){entryPending(false);discardRoom();}
+      showStageFailure(name,cause);return false;
+    }
     const interlude={characters:'02-figures',studio:'04-studio'}[name];
     const previous = frames.get(active), next = frames.get(name);let revealedAt=0;
     const reveal=()=>{
     revealedAt=performance.now();
+    if(name==='explore'&&preview.classList.contains('shown'))document.body.dataset.arriving='true';
     previous.contentWindow.postMessage({type:'experience:active', active:false}, location.origin);
     previous.inert = true; previous.setAttribute('aria-hidden','true'); previous.tabIndex = -1;
     previous.classList.add('departing'); previous.classList.remove('active');
@@ -70,6 +132,7 @@ import {getStandbyMusic} from './shared/standby-music.mjs';
     next.inert = false; next.removeAttribute('aria-hidden'); next.tabIndex = 0;
     next.contentWindow.postMessage({type:'experience:active', active:true}, location.origin);
     next.classList.add('active');
+    if(name==='explore')entryPending(false);
     document.querySelector('#languages').hidden = true;
     };
     if(interlude)await window.StitchTransition.run(interlude,{language,onReveal:reveal});else reveal();
@@ -90,7 +153,24 @@ import {getStandbyMusic} from './shared/standby-music.mjs';
     frame.title={standby:'橱窗 / Window',explore:'衣橱 / Wardrobe',characters:'人偶 / Mannequins',studio:'工作室 / Atelier'}[name];
     frame.allow='autoplay; camera';frame.loading='eager';
     if(name===active&&!prewarm)frame.classList.add('active');else{frame.inert=true;frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;}
-    frames.set(name,frame);frame.src=`${name}/index.html${prewarm?'?prewarm=1':''}`;document.querySelector('#experience').append(frame);const timer=setTimeout(()=>{if(frames.get(name)===frame&&!ready.has(name)&&(active===name||document.body.dataset.pending===name))showStageFailure(name);},180000);frame.addEventListener('load',()=>{if(ready.has(name))clearTimeout(timer);},{once:true});window.ExperienceLifecycle?.onDispose(()=>clearTimeout(timer));return frame;
+    frames.set(name,frame);
+    const url=new URL(name+'/index.html',location.href);
+    if(prewarm)url.searchParams.set('prewarm','1');
+    if(name==='standby'||name==='explore')url.searchParams.set('v','entry17');
+    frame.src=url.href;document.querySelector('#experience').append(frame);
+    if(name==='explore'){
+      frame.addEventListener('load',()=>{
+        if(frames.get(name)!==frame || ready.has(name))return;
+        if(!frame.contentDocument?.querySelector('#arrival'))roomFailed('network');
+      },{once:true});
+      return frame;
+    }
+    const timer=setTimeout(()=>{if(frames.get(name)===frame&&!ready.has(name)&&(active===name||document.body.dataset.pending===name))showStageFailure(name);},180000);frame.addEventListener('load',()=>{if(ready.has(name))clearTimeout(timer);},{once:true});window.ExperienceLifecycle?.onDispose(()=>clearTimeout(timer));return frame;
+  }
+  function roomFailed(reason){
+    entryFailure=Error(reason||'network');
+    for(const task of waiters.get('explore')||[]){clearTimeout(task.timer);task.reject(entryFailure);}
+    waiters.delete('explore');
   }
   async function restart(source){
     if(changing||!completedCycle||active!=='studio'||source!==frames.get('studio')?.contentWindow)return false;
@@ -111,6 +191,8 @@ import {getStandbyMusic} from './shared/standby-music.mjs';
     if(event.data?.type==='experience:cycle-complete'&&name==='studio'&&active==='studio'){completedCycle=true;if(!frames.has('standby'))createStage('standby',true);}
     if(event.data?.type==='experience:restart')restart(event.source);
     if (event.data?.type === 'experience:error') {
+      if(name==='explore'){roomFailed(event.data.reason);return;}
+      if(name==='standby'&&active==='standby')parent.openingView?.retry();
       for(const task of waiters.get(name)||[]){clearTimeout(task.timer);task.reject(Error('Scene preparation failed'));}waiters.delete(name);showStageFailure(name);
     }
   });

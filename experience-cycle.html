@@ -3,5 +3,16 @@
 <body data-stage="standby">
 <main id="experience" aria-label="共谋的衣橱"></main>
 <nav id="languages" aria-label="语言 / Language"><button type="button" data-language="zh" aria-pressed="true">中文</button><span aria-hidden="true">/</span><button type="button" data-language="en" aria-pressed="false">English</button></nav>
+<style>
+#arrival-preview{position:fixed;inset:0;z-index:7;opacity:0;pointer-events:none;transition:opacity .55s ease;background:linear-gradient(transparent 65%,#11090499),url('explore/assets/entry.jpg') center/cover no-repeat,#1b130e}
+#arrival-preview.shown{opacity:1;pointer-events:auto;cursor:progress}
+body[data-arriving] .stage.active{opacity:1;transition:none}
+body[data-arriving] .stage.departing{opacity:0;transition:none}
+#arrival-preview span{position:absolute;left:50%;bottom:max(40px,6vh);transform:translateX(-50%);text-align:center;font:15px/1.6 Georgia,'Microsoft YaHei',serif;letter-spacing:.12em;color:#f8dfb1;text-shadow:0 2px 5px #170c05;white-space:nowrap}
+#arrival-preview span:before{content:'';display:inline-block;vertical-align:middle;width:7px;height:7px;margin:0 12px 3px 0;border-radius:50%;background:#edca89;box-shadow:0 0 12px #edca89;animation:pulse 1.6s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.32}}
+@media(prefers-reduced-motion:reduce){#arrival-preview{transition:none}#arrival-preview span:before{animation:none}}
+</style>
+<div id="arrival-preview" hidden><span role="status"></span></div>
 <p id="failure" role="alert" hidden></p>
-<script type="module" src="experience.js"></script></body></html>
+<script type="module" src="experience.js?v=entry17" onerror="parent.openingView?.retry()"></script></body></html>
