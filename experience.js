@@ -235,7 +235,7 @@ import {getStandbyMusic} from './shared/standby-music.mjs';
     frames.set(name,frame);
     const url=new URL(name+'/index.html',location.href);
     if(prewarm)url.searchParams.set('prewarm','1');
-    url.searchParams.set('v','curtain17b');
+    url.searchParams.set('v','carousel17c');
     frame.src=url.href;document.querySelector('#experience').append(frame);
     if(name==='explore'){
       frame.addEventListener('load',()=>{

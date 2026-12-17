@@ -6,7 +6,7 @@ document.querySelector('#stage>img').src='assets/room-without-lamp.png';
 document.querySelector('#restoration').style.display='none';document.querySelector('#pole').style.display='none';
 const video=document.createElement('video');video.id='model';video.muted=true;video.playsInline=true;video.loop=true;video.preload='auto';video.disablePictureInPicture=true;
 video.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;opacity:0';
-video.poster='assets/animation/carousel-poster.png';stage.append(video);
+const media=top.ExhibitionCarousel;stage.append(video);
 async function chooseMovie(){
  // High-profile level 5.2 at 3K/60 is hardware decoded on newer Macs. Keep a
  // native 2K/60 version for Intel Macs whose decoder tops out at level 5.1.
@@ -19,9 +19,15 @@ async function chooseMovie(){
 }
 let released=false,prepared=false,disposed=false,selected=false,press=null,lastAudioAt=0,lastState='',frameCallback=0,raf=0,loops=0,lastTime=0,shownTime=0,selectionMasks;
 let surface=video,recovering=false,currentHigh=false,cancelLoad;
-const hits=fetch('assets/animation/carousel-hit.bin').then(r=>{if(!r.ok)throw Error('Selection masks unavailable');return r.arrayBuffer()}).then(buffer=>{const header=new DataView(buffer),count=header.getUint32(4,true);if(header.getUint32(0,true)!==0x31484357)throw Error('Selection mask format');return{width:header.getUint16(8,true),height:header.getUint16(10,true),fps:header.getUint16(12,true),offsets:new Uint32Array(buffer,16,count+1),runs:new Uint16Array(buffer,16+(count+1)*4),count};});
+const hits=(media?media.hits():fetch('assets/animation/carousel-hit.bin').then(r=>{if(!r.ok)throw Error('Selection masks unavailable');return r.arrayBuffer()})).then(buffer=>{const header=new DataView(buffer),count=header.getUint32(4,true);if(header.getUint32(0,true)!==0x31484357)throw Error('Selection mask format');return{width:header.getUint16(8,true),height:header.getUint16(10,true),fps:header.getUint16(12,true),offsets:new Uint32Array(buffer,16,count+1),runs:new Uint16Array(buffer,16+(count+1)*4),count};});
 function permitted(){return prepared&&released&&Experience.active&&!Experience.visualsPaused&&!document.hidden&&!disposed;}
-function loadMovie(high){
+async function loadMovie(high){
+ // The 12-second limit only guards decoding after the file is available.
+ let source=high?'assets/animation/carousel-60.mp4':'assets/animation/carousel-compatible.mp4';
+ if(media){
+   try{source=await media.movie(high);}
+   catch(error){if(high)return false;throw error;}
+ }
  return new Promise(resolve=>{
   if(disposed)return resolve(false);
   function finish(ok){
@@ -32,7 +38,7 @@ function loadMovie(high){
   cancelLoad=failed;
   video.addEventListener('loadeddata',loaded);video.addEventListener('error',failed);
   try{
-   video.src=high?'assets/animation/carousel-60.mp4':'assets/animation/carousel-compatible.mp4';
+   video.src=source;
    video.load();if(video.readyState>=2)loaded();
   }catch{failed();}
  });
@@ -49,7 +55,7 @@ async function prepareSurface(high,posterOnly=false){
  if(disposed)return;
  // A dedicated image keeps broken-video chrome off the poster. Its hit map
  // is exactly frame zero, with no fabricated motion events or motor sound.
- const still=new Image();still.src=video.poster;still.draggable=false;still.alt=Experience.t('八个人偶','Eight mannequins');
+ const still=new Image();still.src='assets/animation/carousel-poster.png';still.draggable=false;still.alt=Experience.t('八个人偶','Eight mannequins');
  await still.decode();if(disposed)return;
  still.id='model';still.style.cssText=video.style.cssText;
  if(released)still.style.opacity='1';
@@ -107,7 +113,7 @@ stage.addEventListener('pointerup',event=>{if(event.target!==surface||recovering
 });
 window.ExperienceLifecycle?.onDispose(()=>{disposed=true;cancelLoad?.();video.removeEventListener('error',recoverPlayback);off();removeEventListener('experience:visual-pause',sync);document.removeEventListener('visibilitychange',sync);stopFrames();video.pause();video.removeAttribute('src');video.load();});
 try{
- [selectionMasks]=await Promise.all([hits,chooseMovie().then(high=>prepareSurface(high))]);
+ [selectionMasks]=await Promise.all([hits,(media?media.quality():chooseMovie()).then(high=>prepareSurface(high))]);
  if(!disposed){
   prepared=true;document.body.dataset.characters='8';document.body.dataset.discs='8';document.body.dataset.lamp='ready';status.textContent='';
   if(!recovering)beginFrames();
